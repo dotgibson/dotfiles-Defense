@@ -11,4 +11,3 @@
 # good faith against gates this repo does satisfy (#154, #178).
 
 bootstrap-test own fresh-bootstrap.yml boots a bare ubuntu:24.04 carrying only zsh and git and runs bootstrap.sh FOR REAL, asserting both that the config bootstrap completes and that the host-tool probe reports honestly. That is stronger than bootstrap-test.yml's --links-only leg, which returns before provision().
-claude-routines-call own claude-routines.yml runs this repo's own .claude routine rail on a weekly cron, one cron per routine. The reusable carries os-package-availability, which is an OS-layer question; this repo is a role layer and its routines are detection-side instead.
