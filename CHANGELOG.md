@@ -22,15 +22,6 @@ under `[Unreleased]` from here.
 
 ## [Unreleased]
 
-### Changed
-
-- **`claude-routines.yml` is a short caller of dotfiles-core's reusable workflow.** It
-  schedules `/detection-review` and `/coverage-gap` as before, but each job now calls
-  `claude-routines-call.yml@v7`, which owns the runner, the pinned Claude Code version and
-  the checkout. Each run's `--allowedTools` now comes from the routine's own
-  `allowed-tools:` frontmatter instead of a copy in the workflow. Both jobs used to grant
-  bare `Bash`; they now get only the commands each routine declares.
-
 ### Fixed
 
 - **The potato runbook and the 4688 rule description now match the SID-keyed rule from #338;
@@ -898,6 +889,13 @@ under `[Unreleased]` from here.
   repo-owned files, not just the README.
 
 ### Changed
+
+- **`claude-routines.yml` is a short caller of dotfiles-core's reusable workflow.** It
+  schedules `/detection-review` and `/coverage-gap` as before, but each job now calls
+  `claude-routines-call.yml@v7`, which owns the runner, the pinned Claude Code version and
+  the checkout. Each run's `--allowedTools` now comes from the routine's own
+  `allowed-tools:` frontmatter instead of a copy in the workflow. Both jobs used to grant
+  bare `Bash`; they now get only the commands each routine declares.
 
 - **`sigma-validation.yml` runs on every PR, so its two jobs can join the ruleset.**
   The ruleset on `main` requires `sigma validate + compile` but not the host-plane job
