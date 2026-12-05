@@ -310,7 +310,7 @@ jobs:
       #
       # NOT a major. No caller is in the failing state, so nothing a consumer relies on
       # changes meaning; tag-release.sh forces X.0.0 on a breaking changelog bullet, and that
-      # would be the wrong number for a gate that reds nobody. V8-PROPOSAL.md §3 counted
+      # would be the wrong number for a gate that reds nobody. docs/archive/V8-PROPOSAL.md §3 counted
       # three advisory legs that needed the frozen-alias mechanism; #960 took it to one and
       # this takes it to zero.
       - name: Core-owned block duplication (repo-owned zsh)
@@ -382,7 +382,7 @@ jobs:
       # _core_have_read_hits and has for a while, covered by thirteen fixtures. What it could
       # not have here is the DECLARED TABLE: that is PORTABILITY.md §5, and PORTABILITY.md is
       # repo-meta, not vendored. Rather than vendor 270 lines of prose — an allowlist change
-      # V5-PROPOSAL.md §4 treats as a major-version concern of its own — Core renders the
+      # docs/archive/V5-PROPOSAL.md §4 treats as a major-version concern of its own — Core renders the
       # machine-readable half into zsh/have-api.txt (scripts/gen-have-api.sh, gated by
       # audit-core.sh §5m) and vendors that. The doc stays the contract; this reads its twin.
       #

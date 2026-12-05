@@ -172,7 +172,7 @@ CAP_OPTIONAL=(
   PKG_APPLY_PENDING PKG_APPLY_PENDING_EXIT
   PKG_UNLISTED_TOOLS
 )
-#   ── the non-mutable host (SHIPPED — NON-MUTABLE-HOST-PROPOSAL.md §4, #1004) ────────
+#   ── the non-mutable host (SHIPPED — docs/archive/NON-MUTABLE-HOST-PROPOSAL.md §4, #1004) ────────
 #   Four OPTIONAL keys, and ALL FOUR ARE READ (#1049, Core v7.6.0): PROVISIONER,
 #   PKG_APPLY, PKG_APPLY_PENDING and PKG_APPLY_PENDING_EXIT, by `up` and the shell-start
 #   nudge, the maint runner and core-doctor. They were born as R2's prototype — its test
