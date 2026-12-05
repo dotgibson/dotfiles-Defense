@@ -124,14 +124,14 @@ PKG_PENDING_MATCH=^[a-zA-Z0-9][^ ]*[[:space:]]
 # distro that half-upgrades unattended is how you get a box that will not boot).
 MAINT_UNATTENDED_UPGRADE=1
 
-# ── the non-mutable host (NON-MUTABLE-HOST-PROPOSAL.md §4, #1004) ────────────────────
+# ── the non-mutable host (docs/archive/NON-MUTABLE-HOST-PROPOSAL.md §4, #1004) ────────────────────
 # Four OPTIONAL keys the validator accepts. They let a declaration for an atomic (bootc,
 # Silverblue), transactional (MicroOS, Aeon) or declarative (NixOS) host be written
 # truthfully, and this Fedora example declares none of them (absent PROVISIONER means
 # mutable). Three fleet declarations use them, and they are the ones to copy from:
 # dotfiles-Fedora/os/fedora.atomic.capabilities,
 # dotfiles-openSUSE/os/opensuse.microos.capabilities and dotfiles-NixOS/os/nixos.capabilities
-# (R2's earlier prototypes are kept under scripts/research/nonmutable/, which nothing links).
+# (R2's earlier prototypes lived under scripts/research/nonmutable/ until that research closed; see git history).
 # Since #1049 `up`, the shell-start nudge, the maint runner and core-doctor read every one
 # of them. (R2 prototyped six; PKG_PENDING_EXIT_NONE / _SOME were retired unread in #1128 —
 # the validator refuses them as unknown keys now.)
