@@ -785,10 +785,10 @@ _cache_completion ty ty generate-shell-completion zsh
 # 18.16.1 failed LOUDLY (empty ATUIN_HISTORY_ID, which then crashed `history end`), 18.19.0
 # fails silently. It has moved once, so it can move again, so it is MEASURED rather than
 # assumed: scripts/research/verify-atuin-guard.sh measures it, and
-# .github/workflows/atuin-guard-verify.yml runs that on manual dispatch against whatever atuin
-# upstream ships that day, filing an issue when the answer changes. (It ran weekly until #687;
-# the answer never moved, so re-measuring is now a decision, not a schedule.) /tool-scout
-# carries the judgment half.
+# .github/workflows/atuin-guard-verify.yml runs that against whatever atuin upstream ships,
+# filing an issue when the answer changes: weekly, but only once upstream has released past
+# the anchors below (it re-asked a settled question every week until #687, then waited on a
+# manual dispatch nobody made). /tool-scout carries the judgment half.
 #
 # The line below is the MACHINE-READABLE anchor both of them compare against — one line, at
 # column 0, with nothing but the value after the `=`. It exists because grepping the prose

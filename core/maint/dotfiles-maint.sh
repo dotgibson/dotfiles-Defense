@@ -272,7 +272,7 @@ _pkgcount_decl() {
 }
 
 # _pkg_apply_pending_write — the STAGED question, asked once per run, AFTER the optional
-# apply below (NON-MUTABLE-HOST-PROPOSAL.md §4.2, #1049). On an atomic (bootc) or
+# apply below (docs/archive/NON-MUTABLE-HOST-PROPOSAL.md §4.2, #1049). On an atomic (bootc) or
 # transactional (MicroOS) host an upgrade does not apply, it STAGES, and PKG_APPLY (a reboot)
 # makes it live; PKG_APPLY_PENDING (+ _EXIT, default 0) is the declared verb that says
 # whether one is waiting. The verdict goes into the nudge cache as a THIRD line

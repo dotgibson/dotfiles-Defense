@@ -136,7 +136,7 @@ _core_cap() {
 }
 
 # _core_cap_staged — the STAGED question a non-mutable host has and a mutable one never
-# had (NON-MUTABLE-HOST-PROPOSAL.md §4.2, R5): is a change already waiting for PKG_APPLY
+# had (docs/archive/NON-MUTABLE-HOST-PROPOSAL.md §4.2, R5): is a change already waiting for PKG_APPLY
 # (a reboot)? Returns 0 = staged, 1 = idle, 2 = this host declares no PKG_APPLY_PENDING —
 # the nine mutable repos, and NixOS, where nothing stages. The verb answers by EXIT
 # STATUS: `rpm-ostree status --pending-exit-77` with PKG_APPLY_PENDING_EXIT=77 on bootc,

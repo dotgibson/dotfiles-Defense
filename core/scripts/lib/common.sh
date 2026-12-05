@@ -2392,7 +2392,8 @@ _core_make_gate_hits() { # _core_make_gate_hits <repo-root>
 #
 # CHANGELOG IS EXCLUDED, deliberately. It is a historical record and is correct for when
 # each entry was written; rewriting old entries to match today's fleet would be a lie about
-# what shipped. Same for the V*-PROPOSAL design records.
+# what shipped. Same for the V*-PROPOSAL design records, and for everything under
+# docs/archive/, where closed records move once nothing in them is open.
 #
 # THE COUNT IS PASSED IN, not read here, so the caller stays the one reader of
 # scripts/os-repos.txt (load_os_repos, the single reader since #669) and this helper is
@@ -2405,7 +2406,7 @@ _core_fanout_count_hits() { # _core_fanout_count_hits <repo-root> <live-count>
   # fleet ships. -z + read -d keeps a path with a space intact.
   while IFS= read -r -d '' file; do
     case "$file" in
-    CHANGELOG*.md | V[0-9]-PROPOSAL.md) continue ;;
+    CHANGELOG*.md | V[0-9]-PROPOSAL.md | docs/archive/*) continue ;;
     esac
     [[ -f "$root/$file" ]] || continue
     # Binaries hold no claim, and gawk in a UTF-8 locale warns on their bytes (assets/demo.gif).

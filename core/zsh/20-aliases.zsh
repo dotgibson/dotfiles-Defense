@@ -16,7 +16,7 @@
 # meanings. The host-local 95-99 modules load too late to set it; there, unalias instead.
 # The names that collide with nothing stay: ll la lt llt catp cdi bat, and the tools
 # under their own names (eza, bat, z, nvim, dust, …). Removing the shadows outright
-# is a MAJOR that waits for a real incident — V8-PROPOSAL.md's non-goals, next to #692.
+# is a MAJOR that waits for a real incident — docs/archive/V8-PROPOSAL.md's non-goals, next to #692.
 _core_shadow() { [[ ${CORE_SHADOW_CLASSICS:-1} != 0 ]] }
 
 # ── ls -> eza ─────────────────────────────────────────────────────────────────

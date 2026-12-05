@@ -22,7 +22,7 @@
 #   UPDATE_CHECK_INTERVAL  86400    # seconds between background checks
 #   CORE_RELINK_NUDGE      1        # set 0 to silence the "relink pending" line (#1154)
 #
-# THE STAGED HOST (NON-MUTABLE-HOST-PROPOSAL.md §4.2, #1049). An atomic (bootc) or
+# THE STAGED HOST (docs/archive/NON-MUTABLE-HOST-PROPOSAL.md §4.2, #1049). An atomic (bootc) or
 # transactional (MicroOS) host does not apply an upgrade — it STAGES one, and a reboot makes
 # it live. Three optional declaration keys teach this file that, and every branch on them is
 # on a key the mutable repos do not declare, so those see nothing:

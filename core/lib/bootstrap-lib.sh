@@ -1409,7 +1409,7 @@ blib_sudo_keepalive_start() {
   # and not only because it cannot read a password. sudoers' `verifypw` defaults to `all`:
   # `-v` prompts unless EVERY rule matching the user is NOPASSWD, and Fedora's stock
   # `%wheel ALL=(ALL) ALL` beside a NOPASSWD drop-in is exactly one passworded rule too
-  # many. Measured on a booted bootc host (NON-MUTABLE-HOST-PROPOSAL.md, R1): `sudo -l`
+  # many. Measured on a booted bootc host (docs/archive/NON-MUTABLE-HOST-PROPOSAL.md, R1): `sudo -l`
   # listed NOPASSWD for every command and `sudo -n true` succeeded, and this helper still
   # died — "a terminal is required to read the password" — and the driver reported
   # "authentication failed" for a run that had never been asked for a password.
@@ -1751,7 +1751,7 @@ HOOK
 # ── the driver ────────────────────────────────────────────────────────────────
 # blib_main "$@" — run a whole OS/Role bootstrap: the shared skeleton every bootstrap.sh in
 # the fleet had hand-rolled, with a small set of NAMED hooks for what is genuinely that
-# repo's (V8-PROPOSAL.md §4.2(3), §4.4; dotgibson/dotfiles-core#976). The repo keeps its
+# repo's (docs/archive/V8-PROPOSAL.md §4.2(3), §4.4; dotgibson/dotfiles-core#976). The repo keeps its
 # core/ presence guard inline (the chicken-and-egg at the top of this file), sources
 # lib/ux.sh and this file, declares what it is, defines the hooks it needs, and ends with
 # `blib_main "$@"`. Nothing new is linked onto a host and nothing a host reads changes
