@@ -1,8 +1,15 @@
 # CLAUDE.md — dotfiles-Defense
 
-Project memory for Claude Code. For the shared Core rules see dotfiles-core's
-[`README.md`](https://github.com/dotgibson/dotfiles-core/blob/main/README.md) and [`CONTRIBUTING.md`](https://github.com/dotgibson/dotfiles-core/blob/main/CONTRIBUTING.md) —
-upstream, not in `core/`, which vendors only what a machine actually runs.
+Project memory for Claude Code, auto-loaded every session. The rules every dotgibson
+repo shares (the system and its layers, `core/` being read-only, the `make` vocabulary,
+no tooling attribution, commit conventions) are vendored from Core and pulled in here:
+
+@core/CLAUDE.fleet.md
+
+This file says only what is true of this repo. For the Core rules that are not fleet-wide
+(the load order, the manifest contract) see dotfiles-core's
+[`README.md`](https://github.com/dotgibson/dotfiles-core/blob/main/README.md) and
+[`CONTRIBUTING.md`](https://github.com/dotgibson/dotfiles-core/blob/main/CONTRIBUTING.md).
 
 ## What this repo is
 
@@ -15,12 +22,7 @@ containers.
 
 ## The rule that bites
 
-- `core/` is a vendored copy of dotfiles-core — never edit it here; fix
-  upstream then sync. It arrives by a **pinned fetch plus
-  `git read-tree --prefix=core/`**, with `core.lock` recording the commit — not
-  `git subtree` (dotgibson/dotfiles-core#587). A `git subtree pull` would move
-  `core/` without `core.lock` and leave `core-integrity` reporting **TAMPERED**;
-  `core/VENDORING.md` has the mechanism.
+- `core/` is vendored Core and read-only here (see the fleet rules above).
 - The loader adds a **`defense` stage** (`… os defense local`) — band 85, linked as
   `85-defense.zsh`. Keep blue config there, not in `core/`.
 - **Case/evidence data NEVER lives in the repo.** It lives in `~/cases/`; the
