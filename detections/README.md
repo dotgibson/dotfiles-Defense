@@ -22,7 +22,7 @@ validation note. Real IOC values from cases stay in `~/cases/*/iocs`, never here
 ## CI gate — the rules are validated as code
 
 The Sigma rules are gated on every change by `.github/workflows/sigma.yml` (the
-repo's `lint.yml` only covers shell). Fourteen hard checks, no advisory:
+repo's `lint.yml` only covers shell). Fifteen hard checks, no advisory:
 
 1. **Structural lint** (hermetic) —
    `sigma check --fail-on-issues -c detections/sigma-validation-config.yml`.
@@ -144,8 +144,19 @@ repo's `lint.yml` only covers shell). Fourteen hard checks, no advisory:
    failed on those would be red forever and silenced within a week. It fails when the
    committed report stops matching, so a change in the shape of the boundary arrives as a
    diff someone reads. #196.
+15. **purple-loop closure drift** — `detections/purple-loop.sh --check`. `PURPLE-LOOP.md`
+   is *generated* and closes the loop end to end: one row per htpx **attack**, joining the
+   red→blue pairing (from the pinned corpus), the blue→rule claim (from `HTPX-COVERAGE.md`),
+   and the rule→proof manifests under `docker/validation/`, so each attack is classed
+   *closed* (a detection here, proven to fire by a committed fixture), *claimed-but-unproven*
+   (a detection, but no replay proves it — the Sentinel/Splunk analytics), *no detection here*
+   (out of scope by design), or *declared unpaired upstream*. Like the coverage gate it never
+   fails on a gap — those last three are honest states, not defects; it fails only when the
+   committed report stops matching the corpus + coverage + manifests, i.e. when a rule, a
+   fixture or a pairing lands and nobody regenerated. `--run <attack>` fires an attack's proof
+   fixtures through the real validation runners; `--plan` prints what it would fire.
 
-Two of those gates read the **pinned** htpx corpus, which is what makes their verdict
+Three of those gates read the **pinned** htpx corpus, which is what makes their verdict
 reproducible — and also means they cannot see upstream moving. `.github/workflows/htpx-drift.yml`
 covers that gap on a weekly schedule: it asks whether htpx's `entries/` has changed and files
 one issue when it has, leading with any entry this repo *names* that upstream no longer
@@ -178,6 +189,7 @@ detections/siem/check-splunk-precedence.sh                                      
 detections/check-attack-tags.sh                                                             # every ATT&CK tag valid against the pinned release
 detections/check-htpx-pairing.sh                                                            # every htpx entry this repo names still exists upstream
 detections/gen-htpx-coverage.sh --check                                                     # htpx pairing report (HTPX-COVERAGE.md) drift
+detections/purple-loop.sh --check                                                           # purple-loop closure report (PURPLE-LOOP.md) drift
 ```
 
 `convert.sh` is the reproducible "Sigma → backend" *compile check*: it compiles each

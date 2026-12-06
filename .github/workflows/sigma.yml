@@ -43,6 +43,8 @@ on:
       - "detections/htpx-corpus.sh"
       - "detections/htpx.pin"
       - "detections/HTPX-COVERAGE.md"
+      - "detections/purple-loop.sh"
+      - "detections/PURPLE-LOOP.md"
       - "detections/requirements.txt"
       - "DEFENSE-METHODOLOGY.md"
       - ".github/workflows/sigma.yml"
@@ -235,3 +237,15 @@ jobs:
         # report stops matching what the rules and the corpus say, so a change in the shape
         # of the boundary arrives as a reviewable diff rather than a discovery months later.
         run: ./detections/gen-htpx-coverage.sh --check
+
+      - name: purple-loop closure drift gate (hard gate)
+        # PURPLE-LOOP.md is the third reader of this same pinned corpus, and the one that
+        # closes the loop end to end: per htpx ATTACK, it joins the red→blue pairing, the
+        # blue→rule claim (from HTPX-COVERAGE.md, gated just above), and the rule→proof
+        # manifests under docker/validation/ — so it answers "if I run this attack, is the
+        # detection here, and has it been shown to fire?". Like the coverage gate it never
+        # fails on a gap (an unproven or out-of-scope attack is an honest state, listed as
+        # such); it is byte-compared and fails only when the committed report stops matching
+        # the corpus + coverage + manifests, i.e. when someone adds a rule, a fixture or a
+        # pairing and does not regenerate. Offline and hermetic — pure stdlib, no engine.
+        run: ./detections/purple-loop.sh --check
