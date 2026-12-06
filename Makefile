@@ -32,7 +32,7 @@
 # aliases so nothing that already calls them breaks. See dotgibson/dotfiles-core#691 and
 # VENDORING.md § "The `make` vocabulary, and the test floor" in Core.
 .PHONY := help lint shellcheck markdown check test sigma sigma-lint sigma-compile drift \
-          methodology validation-gates attack-tags htpx htpx-report dry-run bootstrap-dry \
+          methodology validation-gates attack-tags htpx htpx-report purple-loop dry-run bootstrap-dry \
           packages-check lab-smoke core-verify core-check hooks
 .PHONY: $(.PHONY)
 
@@ -179,16 +179,27 @@ htpx: ## Do the htpx entries this repo names still exist? (fetches the pinned ht
 	@# drift check — because they share the one fetch (detections/htpx-corpus.sh caches it).
 	@./detections/check-htpx-pairing.sh
 	@./detections/gen-htpx-coverage.sh --check
+	@# The purple-loop report is the third reader of this same pinned corpus (attack →
+	@# detection → proof-it-fires), so it rides the one fetch too. --check is a drift gate
+	@# over PURPLE-LOOP.md, byte-compared like the coverage check above it.
+	@./detections/purple-loop.sh --check
 
 htpx-report: ## Rewrite HTPX-COVERAGE.md from the rules + the pinned corpus
 	@# The bare generator, for after you add a rule or bump detections/htpx.pin. `make htpx`
 	@# is the gate; this is the fix-up its failure tells you to run.
 	@./detections/gen-htpx-coverage.sh
 
+purple-loop: ## Rewrite PURPLE-LOOP.md: every htpx attack, traced to the proof its detection fires
+	@# The bare generator, the twin of htpx-report. `make htpx` gates PURPLE-LOOP.md with
+	@# --check; this regenerates it after you add a rule, a validation fixture, or bump the
+	@# htpx pin. Fire the proof for one attack with `detections/purple-loop.sh --run <attack>`.
+	@./detections/purple-loop.sh
+
 ## ── behaviour ────────────────────────────────────────────────────────────────
 
 test: ## Run the repo's behavioural checks
 	@./tests/test-defense.sh
+	@./tests/test-purple-loop.sh
 	@echo "✓ tests pass"
 
 dry-run: ## Preview the full bootstrap plan, changing nothing

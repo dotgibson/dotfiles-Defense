@@ -23,7 +23,10 @@ set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" && pwd)"
 REPO_ROOT="$(cd "$HERE/../.." && pwd)"
-MANIFEST="$HERE/sigma-cloud-manifest.tsv"
+# MANIFEST is overridable so a caller can run a FILTERED subset of rows without copying the
+# loop logic — detections/purple-loop.sh --run writes a temp manifest of just one attack's
+# rows and points this at it. Unset, it is the full committed manifest exactly as before.
+MANIFEST="${MANIFEST:-$HERE/sigma-cloud-manifest.tsv}"
 EVAL="$HERE/sigma_eval.py"
 PYTHON="${PYTHON:-python3}"
 

@@ -1011,6 +1011,22 @@ under `[Unreleased]` from here.
 
 ### Added
 
+- **Purple-loop harness — `detections/purple-loop.sh` + generated `detections/PURPLE-LOOP.md`.**
+  Closes the purple loop in one artifact: one row per htpx **attack**, traced the whole way
+  round — attack → the detection it pairs with → the rule here that implements it → the replay
+  fixture that proves the rule fires. It is a *join* of three things already in the tree (the
+  red→blue pairing from the pinned corpus, the blue→rule claim from `HTPX-COVERAGE.md`, and the
+  rule→proof manifests under `docker/validation/`), so it defines no new notion of a claim —
+  the same concern `check-htpx-pairing.sh` documents. Each attack is classed *closed* (proven
+  to fire), *claimed-but-unproven* (a detection exists but no replay fires it — the Sentinel/
+  Splunk analytics), *no detection here* (out of scope by design) or *declared unpaired
+  upstream*. At the v3.3.0 pin: **96 of 103 pairable attacks proven end-to-end (93%)**. Drift-
+  gated by `sigma.yml` and `make htpx` (`--check`), regenerated with `make purple-loop`;
+  `--run <attack>` fires an attack's proof fixtures through the real validation runners (the
+  three runners gained an overridable `MANIFEST` so a filtered subset can run with no copied
+  logic), and `--plan` prints what it would fire. Tests in `tests/test-purple-loop.sh`
+  (18 checks). The roadmap's purple-loop item.
+
 - **`dc_account_pkinit_non_dc_4768` — the ESC8 end state `DEFENSE-METHODOLOGY.md` recorded
   as an open gap.** A 4768 for a domain controller's machine account with certificate
   pre-authentication (PreAuthType 16, PKINIT) from a client address that is not a DC. The
