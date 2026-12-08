@@ -24,18 +24,18 @@ tooling lines up against MITRE ATT&CK from the defender's seat. Mirror of Offens
 
 ## ATT&CK tactic → data source → detection
 
-| ATT&CK tactic            | Primary data sources                                                                                      | Where detections live | Validate with (Offense)                                                 |
-| ------------------------ | --------------------------------------------------------------------------------------------------------- | --------------------- | ----------------------------------------------------------------------- |
-| Initial Access           | npm / PyPI publish audit logs                                                                             | sigma                 | htpx pairs `npm-malicious-publish` / `pypi-malicious-publish`           |
-| Recon / Discovery        | 4688/4104, 4798/4799, 5145, 1644/4662, 4648                                                               | sigma                 | recon / AD-enumeration folds (no network-plane recon detection yet)     |
-| Credential Access        | Sysmon 10, 4625/4768/4769/4771, 4662, 5145, Zeek Kerberos                                                 | sigma, network        | Kerberoast / DCSync / LSASS folds (Responder capture: no detection yet) |
-| Lateral Movement         | 4624 type 3, 4688/Sysmon 1, 7045                                                                          | sigma                 | lateral-movement fold                                                   |
-| Priv Esc / Persistence   | Sysmon 1/13/17, 4720/7045                                                                                 | sysmon, sigma         | persistence / privesc folds; LOLBAS → `detections/sigma/stealth/`       |
-| Coercion / Relay / AD CS | 5145 pipes, 4886/4887 requests (SAN compared at triage), 4624 relay mismatch, 4768 PKINIT as a DC account | sigma, siem           | coercion → relay → DC fold                                              |
-| Collection               | 4663 file reads, 4688 archive cmds                                                                        | sigma                 | collection / exfil fold                                                 |
-| Exfil / C2               | Suricata, Zeek conn/dns/ssl, CloudTrail share grants                                                      | network, sigma        | reverse-shell / pivot folds; htpx pair `aws-snapshot-share-exfil`       |
-| Impact                   | 4688 destructive + service-stop cmds, 4663 file writes, Zeek conn                                         | sigma, network        | ransomware chain (teardown → recovery → payload); cryptomining pair     |
-| Anti-forensics           | 1102 + 104 log clears, auditd history syscalls, 4742 rogue DC                                             | sigma                 | DCShadow fold; `wevtutil cl` / `shred ~/.bash_history` on a lab host    |
+| ATT&CK tactic            | Primary data sources                                                                                      | Where detections live | Validate with (Offense)                                                                  |
+| ------------------------ | --------------------------------------------------------------------------------------------------------- | --------------------- | ---------------------------------------------------------------------------------------- |
+| Initial Access           | npm / PyPI publish audit logs                                                                             | sigma                 | htpx pairs `npm-malicious-publish` / `pypi-malicious-publish`                            |
+| Recon / Discovery        | 4688/4104, 4798/4799, 5145, 1644/4662, 4648                                                               | sigma                 | recon / AD-enumeration folds (no network-plane recon detection yet)                      |
+| Credential Access        | Sysmon 10, 4625/4768/4769/4771, 4662, 5145, Zeek Kerberos                                                 | sigma, network        | Kerberoast / DCSync / LSASS folds (Responder capture: no detection yet)                  |
+| Lateral Movement         | 4624 type 3, 4688/Sysmon 1, 7045                                                                          | sigma                 | lateral-movement fold                                                                    |
+| Priv Esc / Persistence   | Sysmon 1/13/17, 4720/7045                                                                                 | sysmon, sigma         | persistence / privesc folds; LOLBAS → `detections/sigma/stealth/`                        |
+| Coercion / Relay / AD CS | 5145 pipes, 4886/4887 requests (SAN compared at triage), 4624 relay mismatch, 4768 PKINIT as a DC account | sigma, siem           | coercion → relay → DC fold                                                               |
+| Collection               | 4663 file reads, 4688 archive cmds                                                                        | sigma                 | collection / exfil fold                                                                  |
+| Exfil / C2               | Suricata, Zeek conn/dns/ssl, CloudTrail share grants, Sysmon 17/18 pipes                                  | network, sigma        | reverse-shell / pivot folds; htpx pairs `aws-snapshot-share-exfil`, `adaptix-smb-beacon` |
+| Impact                   | 4688 destructive + service-stop cmds, 4663 file writes, Zeek conn                                         | sigma, network        | ransomware chain (teardown → recovery → payload); cryptomining pair                      |
+| Anti-forensics           | 1102 + 104 log clears, auditd history syscalls, 4742 rogue DC                                             | sigma                 | DCShadow fold; `wevtutil cl` / `shred ~/.bash_history` on a lab host                     |
 
 The right-hand column is the point: every row has a Offense fold that proves the
 detection works.
@@ -412,6 +412,26 @@ true negative to carry the *identical* `EventData` key set as its true positive,
 construction no fixture in this manifest can exercise a missing-or-renamed-field case. That is
 the right call for the gate, and it is why the answer was a capture rather than more CI.
 
+**The PipeEvent block has a Command-and-Control reader now, and it is the one IOC-shaped rule
+in the set.** `detections/sigma/command_and_control/smb_beacon_named_pipe_sysmon_17_18.yml`
+reads four new names in the include list — `postex_`, `msagent_`, `status_`, `MSSE-` — the
+default named pipes of the Cobalt-Strike-lineage SMB/TCP beacon, the egress-less peer-linked C2
+channel that AdaptixC2 and the other CS-derived beacons reuse out of the box (htpx pair
+`adaptix-smb-beacon` ↔ `smb-beacon-namedpipe`). It is deliberately unlike every other pipe rule
+here. The svcctl/atsvc/spoolss/efsrpc rules key on a *protocol* invariant — a kernel SMB bind
+attributed to `System`, a pipe created by something other than its legitimate owner — which an
+operator cannot rename away. This one keys on *default names*, which an operator defeats the
+moment they set a custom pipe name in the listener profile. That is stated plainly in the rule's
+own description and false-positive block: it is the highest-fidelity, zero-false-positive *start*,
+and the first arm to go dark against a tuned beacon. The durable signal — a pipe server that is
+not a normal pipe server, paired with a workstation-to-workstation SMB session — lives on the
+5145/proxy plane the blue entry describes, not on PipeEvent, which carries neither the SMB peer
+nor a principal. Unlike the lateral-movement pipe rules, this one is **not yet corroborated by a
+capture**: its two fixtures sit at `unverified` in `docker/validation/fixture-provenance.tsv`
+until a beacon is filmed on the lab (stand one up with `dotfiles-Offense`'s `c2up adaptix`). The
+rule reads both Sysmon 17 and 18 — the beacon creates its own pipe and the peer connects to it —
+so neither half is pinned.
+
 **The RegistryEvent block is read now, too.** The lab Sysmon config has long collected
 Sysmon 12/13 for `\CurrentVersion\Run` and WDigest `UseLogonCredential`, and the table's
 Priv Esc / Persistence row lists Sysmon 13 as a source, but no rule read either. It was the
@@ -536,7 +556,10 @@ one detection.
 A consequence to hold on to: **T1496.001 is covered but will never appear in
 `detections/navigator/COVERAGE.md`.** That roll-up is generated from the Sigma tree alone, so a
 network-only detection reads as "0" there — the same documented caveat that already
-applies to the whole Command-and-Control tactic and to the `detections/siem/` absence detections.
+applies to most of the Command-and-Control tactic (whose host Sigma coverage is the single
+SMB-named-pipe beacon rule; its egress channels — domain fronting, DNS/ICMP/TLS/HTTP/web-service
+C2 — remain network- or siem-only and so read as uncounted there) and to the
+`detections/siem/` absence detections.
 Do not "fix" the coverage report to compensate; the report is Sigma coverage, not total
 coverage, and that is stated where it is generated.
 

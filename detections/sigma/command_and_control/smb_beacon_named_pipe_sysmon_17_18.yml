@@ -1,0 +1,60 @@
+title: SMB-named-pipe C2 beacon — default beacon pipe names (Sysmon 17/18)
+id: 97982196-652e-473a-baca-6ecdcf3581b0
+status: experimental
+description: |
+  An egress-less internal host gets C2 by LINKING through a peer: a child beacon binds a
+  named pipe and a parent implant that already has egress relays its tasking over SMB. No
+  outbound session appears on the child to hunt — but the pipe has to be created (Sysmon
+  EventID 17 / CreatePipe) and connected to (18 / ConnectPipe), and the C2 frameworks in
+  this lineage ship DEFAULT pipe names. This rule selects those: Cobalt Strike's
+  `postex_*`, `msagent_*`, `status_*` and `MSSE-*-server`, which AdaptixC2 and the
+  other CS-lineage SMB/TCP beacons reuse or mimic out of the box.
+  The posture, honestly: this is the DEFAULT-NAME arm — the highest-fidelity start and the
+  first thing to die the moment an operator sets a custom pipe name in the listener
+  profile. Treat a hit as a build-era IOC, not an invariant (the same caveat the JA3 arm of
+  mtls-c2-ja3 carries). The durable signal the renamed pipe cannot shed is TOPOLOGY — a
+  pipe created by a process that is not a normal pipe server, on a workstation, paired with
+  a workstation-to-workstation SMB session — but Sysmon PipeEvent carries neither the SMB
+  peer nor a principal, so that arm lives in the paired blue entry's proxy/5145 analytic,
+  not here. Scope this rule by asset and pivot to the 445 peer for the source.
+  A custom pipe name in the listener profile defeats this rule by design; that is the
+  operator move the paired red entry (adaptix-smb-beacon) describes, and why the detection
+  ships as a named arm rather than a claim of full coverage.
+  Requires Sysmon PipeEvent (17/18) to COLLECT these names. The shipped
+  detections/sysmon/sysmonconfig-detection-lab.xml previously carried only the lateral-
+  movement pipe names (svcctl/atsvc/spoolss/srvsvc/epmapper/efsrpc); this change adds the
+  default beacon-name patterns to that include list, or the rule sees nothing on a real
+  host. Validate (purple): run an AdaptixC2 / Cobalt Strike SMB beacon from
+  dotfiles-Offense (`c2up adaptix`; ~/c2 "AdaptixC2" fold; htpx pair adaptix-smb-beacon).
+references:
+  - https://attack.mitre.org/techniques/T1090/001/
+  - https://github.com/dotgibson/htpx/blob/main/entries/blue/smb-beacon-namedpipe.md
+author: dotfiles-Defense
+date: 2026-12-08
+tags:
+  - attack.command-and-control
+  - attack.t1090.001
+logsource:
+  category: pipe_created
+  product: windows
+detection:
+  selection:
+    PipeName|contains:
+      - '\postex_'
+      - '\msagent_'
+      - '\status_'
+      - 'MSSE-'
+  condition: selection
+falsepositives:
+  - >-
+    A legitimate pipe whose name happens to contain one of these tokens. The set is
+    drawn from documented C2 defaults to keep that rare, but it is a NAME match — an
+    operator who sets a custom pipe name evades it entirely, and a benign product that
+    reuses one of these tokens would fire it. This is the build-era-IOC arm by design;
+    corroborate with the paired proxy/5145 topology analytic, scope by asset, and alert
+    on volume.
+  - >-
+    A Sysmon PipeEvent include-list that does not collect these names makes the rule
+    silently unsatisfiable rather than noisy. The shipped detection-lab config is updated
+    alongside this rule; confirm your production config collects them before relying on it.
+level: medium

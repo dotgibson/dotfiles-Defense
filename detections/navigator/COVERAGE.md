@@ -2,7 +2,7 @@
 
 Rolls up every Sigma rule in `detections/sigma/` by ATT&CK **tactic**, **technique**, and **logsource**. Regenerate with `detections/navigator/gen-coverage.sh`; CI drift-gates it with `gen-coverage.sh --check`. Prose companion to `coverage-layer.json` (the machine-readable Navigator layer).
 
-**126 rules · 150 detection documents · 90 techniques · 12 tactics · 25 logsources.**
+**127 rules · 151 detection documents · 91 techniques · 13 tactics · 26 logsources.**
 
 ## By ATT&CK tactic
 
@@ -18,6 +18,7 @@ Rolls up every Sigma rule in `detections/sigma/` by ATT&CK **tactic**, **techniq
 | Discovery | TA0007 | 14 | 9 |
 | Lateral Movement | TA0008 | 11 | 9 |
 | Collection | TA0009 | 5 | 4 |
+| Command and Control | TA0011 | 1 | 1 |
 | Exfiltration | TA0010 | 3 | 3 |
 | Impact | TA0040 | 5 | 9 |
 
@@ -53,6 +54,7 @@ Rolls up every Sigma rule in `detections/sigma/` by ATT&CK **tactic**, **techniq
 | T1082 | 2 | `host_recon_command_burst`, `host_recon_powershell_4104` |
 | T1087.001 | 3 | `host_recon_command_burst`, `host_recon_powershell_4104`, `local_group_enum_sweep_4798_4799` |
 | T1087.002 | 5 | `kerberos_user_enum_4768`, `ldap_recon_explicit_creds_4648`, `ldap_recon_property_reads_4662`, `ldap_recon_search_filter_1644`, `sharphound_ldap_sweep_4662` |
+| T1090.001 | 1 | `smb_beacon_named_pipe_sysmon_17_18` |
 | T1098 | 16 | `aws_login_profile_created`, `cloudflare_api_token_created`, `gcp_iam_policy_backdoor`, `github_credential_backdoor`, `gitlab_token_backdoor`, `harbor_robot_account_created`, `jenkins_api_token_created`, `k8s_clusteradmin_binding`, `npm_maintainer_added`, `okta_api_token_created`, `pypi_collaborator_added`, `pypi_trusted_publisher_added`, `rbcd_allowedtoact_5136`, `slack_app_installed`, `tfc_token_backdoor`, `vault_approle_backdoor` |
 | T1098.001 | 3 | `aws_iam_access_key_created`, `entra_sp_credential_backdoor`, `gcp_service_account_key_created` |
 | T1098.003 | 3 | `aws_iam_privesc_policy`, `entra_directory_role_grant`, `gws_admin_role_grant` |
@@ -123,6 +125,7 @@ Rolls up every Sigma rule in `detections/sigma/` by ATT&CK **tactic**, **techniq
 | `cloud` | `aws`, `azure`, `gcp` | 15 |
 | `cloudflare` | `cloudflare` | 3 |
 | `collection` | `windows` | 2 |
+| `command_and_control` | `windows` | 1 |
 | `credential_access` | `windows` | 15 |
 | `defense_impairment` | `windows` | 4 |
 | `discovery` | `windows` | 9 |

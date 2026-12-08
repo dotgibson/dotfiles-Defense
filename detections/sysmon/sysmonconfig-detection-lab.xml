@@ -97,10 +97,11 @@
       </RegistryEvent>
     </RuleGroup>
 
-    <!-- Events 17/18: PipeEvent — an include list, so the rules only ever see the seven
+    <!-- Events 17/18: PipeEvent — an include list, so the rules only ever see the eleven
          pipe names below. Which rule reads which name, and why ONE of them is read by
-         nothing (#225 closed the first, #229 the next two, #248 the last two - so the only
-         unread name left is unread by decision rather than by debt):
+         nothing (#225 closed the first, #229 the next two, #248 the next two, and the C2
+         beacon names were added with their rule - so the only unread name left is unread by
+         decision rather than by debt):
 
            spoolss  → spoolss_pipe_impersonation_sysmon_17. Event 17 / CreatePipe: a
                       spoolss pipe created by anything other than the spooler. Also
@@ -150,10 +151,29 @@
                       Volume on a live host is unmeasured, and dotgibson/dotfiles-Defense#235
                       carries it (see labruns/runbook-sysmon18-remote-pipe.md).
 
+           postex_  → smb_beacon_named_pipe_sysmon_17_18. Event 17 AND 18: the default
+           msagent_   named pipes of the Cobalt-Strike-lineage SMB/TCP beacon — the egress-less
+           status_    peer-linked C2 channel AdaptixC2 and other CS-derived beacons reuse out of
+           MSSE-      the box (htpx pair adaptix-smb-beacon ↔ smb-beacon-namedpipe). Unlike every
+                      name above, these are NOT protocol endpoints — they are build-era IOCs, and
+                      an operator who sets a custom pipe name in the listener profile defeats both
+                      the collection and the rule. They are collected anyway because the default
+                      names remain the highest-fidelity, zero-false-positive start, and because
+                      the durable topology signal (a pipe server that is not a normal pipe server,
+                      paired with a workstation-to-workstation SMB session) lives on the 5145/
+                      proxy plane, not on PipeEvent, which carries neither the SMB peer nor a
+                      principal. These four are UNVERIFIED against a first-party capture: no beacon
+                      has been filmed on this lab yet (see docker/validation/fixture-provenance.tsv
+                      for the two beacon-pipe fixtures and how to earn their promotion). The rule
+                      reads both 17 and 18 — the beacon both creates its pipe and the peer connects
+                      to it — so neither half is pinned.
+
          Note the create/connect split above is per name, not a house style: spoolss,
          \pipe\srvsvc and \pipe\epmapper are interesting on creation, because the tool STANDS
          UP those pipes and the create is the half carrying its Image; the other names only on
-         connection, because every tool in scope binds a pipe that is already there. -->
+         connection, because every tool in scope binds a pipe that is already there. The C2
+         beacon names are the exception that proves it — the beacon owns both halves, so both
+         are collected. -->
     <RuleGroup name="pipe-events" groupRelation="or">
       <PipeEvent onmatch="include">
         <PipeName condition="contains">spoolss</PipeName>
@@ -163,6 +183,10 @@
         <PipeName condition="contains">svcctl</PipeName>
         <PipeName condition="contains">\pipe\srvsvc</PipeName>
         <PipeName condition="contains">\pipe\epmapper</PipeName>
+        <PipeName condition="contains">postex_</PipeName>
+        <PipeName condition="contains">msagent_</PipeName>
+        <PipeName condition="contains">status_</PipeName>
+        <PipeName condition="contains">MSSE-</PipeName>
       </PipeEvent>
     </RuleGroup>
 

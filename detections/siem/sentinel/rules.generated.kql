@@ -66,6 +66,9 @@ eventSource =~ "iam.amazonaws.com" and (eventName in~ ("CreateLoginProfile", "Up
 // collection/mass_file_read_4663.yml — File read handle base (4663)
 // UNSUPPORTED: Feature required for conversion of Sigma rule is not supported by backend: Backend does not support correlation rules.
 
+// command_and_control/smb_beacon_named_pipe_sysmon_17_18.yml — SMB-named-pipe C2 beacon — default beacon pipe names (Sysmon 17/18)
+PipeName contains "\\postex_" or PipeName contains "\\msagent_" or PipeName contains "\\status_" or PipeName contains "MSSE-"
+
 // credential_access/asrep_roast_4768.yml — AS-REP roast - TGT issued without pre-authentication (4768 type 0)
 (EventID == 4768 and PreAuthType == 0) and (not(TargetUserName endswith "$"))
 
