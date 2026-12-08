@@ -209,7 +209,7 @@ The first content drop mirrors the **htpx red↔blue corpus**: each rule below
 detects a technique that `dotfiles-Offense` can execute on demand, so every one is
 purple-validatable out of the box.
 
-### `sigma/` — 126 rules / 150 documents, organized by ATT&CK tactic
+### `sigma/` — 127 rules / 151 documents, organized by ATT&CK tactic
 
 **`credential_access/`**
 
@@ -403,6 +403,20 @@ to be discovered: reads are orders of magnitude more common than writes, so its
 threshold is higher (200 vs 100) *and* its base event ships a `filter_indexers`
 suppression list. Treat that list as mandatory — unfilled, the nightly backup trips it,
 the rule gets muted, and a muted rule is a blind spot.
+
+**`command_and_control/`** (host-side C2 — Sysmon PipeEvent 17/18 on the beacon's named pipe)
+
+| Rule                                 | Event / source                                                                               | ATT&CK    | Validate with                       |
+| ------------------------------------ | -------------------------------------------------------------------------------------------- | --------- | ----------------------------------- |
+| `smb_beacon_named_pipe_sysmon_17_18` | Sysmon 17/18 — default CS-lineage beacon pipe names (`postex_`/`msagent_`/`status_`/`MSSE-`) | T1090.001 | c2 fold · `c2up adaptix` SMB beacon |
+
+The one IOC-shaped rule in the corpus, and it says so itself: the four default pipe names are
+the highest-fidelity *start*, and an operator who sets a custom pipe name in the listener
+profile defeats it. The durable topology signal (a workstation-to-workstation SMB session to a
+pipe server that is not a normal pipe server) lives on the 5145/proxy plane the paired blue
+entry describes, not on PipeEvent. Its two fixtures sit at `unverified` until a beacon is filmed
+on the lab. See `DEFENSE-METHODOLOGY.md` for why this rule is deliberately unlike the
+protocol-invariant pipe rules under `lateral_movement/`.
 
 **`linux/`** (Linux host telemetry — `product: linux`; `category: process_creation` for the
 argv rules and `service: auditd` for the file/syscall watches)

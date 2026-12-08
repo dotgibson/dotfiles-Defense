@@ -1011,6 +1011,23 @@ under `[Unreleased]` from here.
 
 ### Added
 
+- **SMB-named-pipe C2 beacon detection — the host-plane half of the C2 quick-start pack.**
+  `detections/sigma/command_and_control/smb_beacon_named_pipe_sysmon_17_18.yml` (the first rule
+  under a new `command_and_control/` tactic directory) reads Sysmon PipeEvent 17/18 for the
+  default Cobalt-Strike-lineage beacon pipe names (`postex_`/`msagent_`/`status_`/`MSSE-`) that
+  AdaptixC2 and other CS-derived SMB/TCP beacons reuse out of the box — the egress-less,
+  peer-linked C2 channel. Pairs with htpx `adaptix-smb-beacon` ↔ `smb-beacon-namedpipe`. It is
+  deliberately the one IOC-shaped rule in the corpus: default pipe names are the
+  highest-fidelity *start* and an operator defeats them with a custom name in the listener
+  profile, so the rule's own description and `falsepositives` say so, and the durable topology
+  signal is left to the 5145/proxy plane the blue entry describes. `detections/sysmon/sysmonconfig-detection-lab.xml`
+  gains the four pipe-name patterns (or the rule sees nothing), with TP/TN replay fixtures under
+  `docker/validation/sigma-fixtures/` (rule fires on the default names, stays silent on benign
+  near-misses). The two fixtures sit at `unverified` in `fixture-provenance.tsv` until a beacon is
+  filmed on the lab (`dotfiles-Offense` `c2up adaptix`). SIEM, navigator coverage and the
+  methodology map are regenerated/updated alongside. The htpx-pinned side (coverage roll-up,
+  purple-loop closure) follows the next `htpx.pin` bump.
+
 - **Purple-loop harness — `detections/purple-loop.sh` + generated `detections/PURPLE-LOOP.md`.**
   Closes the purple loop in one artifact: one row per htpx **attack**, traced the whole way
   round — attack → the detection it pairs with → the rule here that implements it → the replay

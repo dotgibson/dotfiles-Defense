@@ -4,9 +4,9 @@ Where this repo's Sigma rules meet the [htpx](https://github.com/dotgibson/htpx)
 
 A **gap here is not a defect.** htpx spans SaaS and CI/CD platforms this repo has no rules for, by design — this report exists so the shape of that boundary is reviewable instead of assumed. A dead *claim* is a different matter and fails the build in `detections/check-htpx-pairing.sh`.
 
-Corpus: `dotgibson/htpx` at `d669f892000d` (v3.3.0), pinned in `detections/htpx.pin`.
+Corpus: `dotgibson/htpx` at `863a7c2157ae` (3.4.0+2 commits (untagged: adaptix-c2 pairs, htpx#152)), pinned in `detections/htpx.pin`.
 
-**107 blue entries · 103 claimed here · 29 Sigma techniques no htpx entry covers · 1 declared hole upstream.**
+**109 blue entries · 104 claimed here · 29 Sigma techniques no htpx entry covers · 1 declared hole upstream.**
 
 ## htpx blue entries claimed by detection content here
 
@@ -95,6 +95,7 @@ Corpus: `dotgibson/htpx` at `d669f892000d` (v3.3.0), pinned in `detections/htpx.
 | `slack-2fa-audit` | T1556.006 | `slack_2fa_enforcement_disabled` |
 | `slack-app-audit` | T1098 | `slack_app_installed` |
 | `slack-external-share-audit` | T1567 | `slack_external_shared_channel` |
+| `smb-beacon-namedpipe` | T1090.001 | `smb_beacon_named_pipe_sysmon_17_18` |
 | `smb-enum-5145` | T1087.002, T1135 | `host_enum_srvsvc_wkssvc_5145` |
 | `snowflake-exfil-audit` | T1567.002 | `snowflake_data_unload` |
 | `snowflake-network-policy-audit` | T1686.001 | `snowflake_network_policy_change` |
@@ -125,6 +126,7 @@ The other side of the boundary. Each is a detection the corpus documents and thi
 | `dns-tunnel-sysmon-22` | T1071.004 | Detect DNS tunneling (Sysmon 22 query volume + label length) |
 | `domain-fronting-sni-mismatch` | T1090.004 | Detect domain fronting (CDN edge from a non-browser process; SNI vs Host mismatch) |
 | `gcp-gcs-exfil-audit` | T1530 | Detect GCS bulk exfil (GCP Data Access, storage.objects.get volume) |
+| `http-c2-default-profile` | T1071.001 | Detect HTTP C2 by default/unprofiled listener artifacts + rare destination (proxy) |
 | `web-service-c2-beacon` | T1102.002 | Detect web-service C2 (non-browser process to SaaS API) |
 
 ## Sigma techniques no htpx entry covers

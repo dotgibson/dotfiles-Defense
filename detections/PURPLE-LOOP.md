@@ -4,9 +4,9 @@ One row per **htpx attack**, traced the whole way round the purple loop: the att
 
 This is the join of three things already true in the tree, not a fourth source: the red→blue pairing from the pinned corpus, the blue→rule claim from [`HTPX-COVERAGE.md`](HTPX-COVERAGE.md), and the rule→proof manifests under [`docker/validation/`](../docker/validation/). A **closed** loop is the whole chain: an attack whose paired detection is implemented here **and** proven to fire by a committed fixture. *Claimed but unproven* and *no detection here* are honest states, not defects — see the notes under each.
 
-Corpus: `dotgibson/htpx` at `d669f892000d` (v3.3.0), pinned in `detections/htpx.pin`.
+Corpus: `dotgibson/htpx` at `863a7c2157ae` (3.4.0+2 commits (untagged: adaptix-c2 pairs, htpx#152)), pinned in `detections/htpx.pin`.
 
-**108 htpx attacks · 96 closed end-to-end · 7 claimed but unproven · 4 with no detection here (by design) · 1 declared unpaired upstream.** Of the 103 attacks that have a detection in this repo, **93% are proven to fire** by a replay fixture.
+**110 htpx attacks · 97 closed end-to-end · 7 claimed but unproven · 5 with no detection here (by design) · 1 declared unpaired upstream.** Of the 104 attacks that have a detection in this repo, **93% are proven to fire** by a replay fixture.
 
 ## Closed loops
 
@@ -15,6 +15,7 @@ The attack fires a detection that is implemented here and proven to fire. **Prov
 | htpx attack | ATT&CK | Paired detection | Rule(s) here | Proven by |
 | ----------- | ------ | ---------------- | ------------ | --------- |
 | `account-lockout-defenders` | `T1531` | `account-removal-4725` | `account_access_removal_4725` | sigma · `account-access-removal-4725`, sigma · `account-access-removal-4725-outside-window` |
+| `adaptix-smb-beacon` | `T1090.001` | `smb-beacon-namedpipe` | `smb_beacon_named_pipe_sysmon_17_18` | sigma · `smb-beacon-named-pipe` |
 | `adcs-esc1-certipy` | `T1649` | `adcs-esc1-4886` | `adcs_esc1_san_mismatch_4886` | sigma · `adcs-esc1-4886` |
 | `asreproast-getnpusers` | `T1558.004` | `asrep-roast-4768` | `asrep_roast_4768` | sigma · `asrep-roast-4768` |
 | `aws-console-login-profile` | `T1098` | `aws-loginprofile-cloudtrail` | `aws_login_profile_created` | sigma · `cloud_aws_login_profile_created` |
@@ -131,6 +132,7 @@ The attack pairs with a blue detection in the corpus, but this repo implements n
 
 | htpx attack | ATT&CK | Paired detection |
 | ----------- | ------ | ---------------- |
+| `adaptix-http-beacon` | `T1071.001` | `http-c2-default-profile` |
 | `dns-tunnel-c2` | `T1071.004` | `dns-tunnel-sysmon-22` |
 | `domain-fronting-cdn` | `T1090.004` | `domain-fronting-sni-mismatch` |
 | `gcp-gcs-mass-exfil` | `T1530` | `gcp-gcs-exfil-audit` |
