@@ -890,6 +890,16 @@ under `[Unreleased]` from here.
 
 ### Changed
 
+- **`htpx.pin` → `1df2f577c459` (3.4.0+4, untagged — the cloud attack track, htpx#154).**
+  Picks up htpx's 8 new AWS + Azure/Entra red↔blue pairs (SSM exec, Secrets Manager dump,
+  CloudTrail tampering, IMDS creds; AzureHound, managed-identity token, storage exfil,
+  Automation runbook) and the cert-track tags from #153. `HTPX-COVERAGE.md` (109→117 blue
+  entries) and `PURPLE-LOOP.md` (110→118 attacks) regenerate off the new pin. All 8 land as
+  *no detection here (by design)* — they are companion-only CloudTrail/KQL analytics with no
+  replay plane in `docker/validation/`, the same honest state as the existing cloud entries
+  and `adaptix-http-beacon`; no Sigma rule is fabricated for them. Closed/unproven counts
+  unchanged. `/scoreboard` on dotfiles-web reads the regenerated `PURPLE-LOOP.md`.
+
 - **`claude-routines.yml` is a short caller of dotfiles-core's reusable workflow.** It
   schedules `/detection-review` and `/coverage-gap` as before, but each job now calls
   `claude-routines-call.yml@v7`, which owns the runner, the pinned Claude Code version and
