@@ -4,9 +4,9 @@ One row per **htpx attack**, traced the whole way round the purple loop: the att
 
 This is the join of three things already true in the tree, not a fourth source: the red→blue pairing from the pinned corpus, the blue→rule claim from [`HTPX-COVERAGE.md`](HTPX-COVERAGE.md), and the rule→proof manifests under [`docker/validation/`](../docker/validation/). A **closed** loop is the whole chain: an attack whose paired detection is implemented here **and** proven to fire by a committed fixture. *Claimed but unproven* and *no detection here* are honest states, not defects — see the notes under each.
 
-Corpus: `dotgibson/htpx` at `863a7c2157ae` (3.4.0+2 commits (untagged: adaptix-c2 pairs, htpx#152)), pinned in `detections/htpx.pin`.
+Corpus: `dotgibson/htpx` at `1df2f577c459` (3.4.0+4 commits (untagged: cloud attack track, htpx#154)), pinned in `detections/htpx.pin`.
 
-**110 htpx attacks · 97 closed end-to-end · 7 claimed but unproven · 5 with no detection here (by design) · 1 declared unpaired upstream.** Of the 104 attacks that have a detection in this repo, **93% are proven to fire** by a replay fixture.
+**118 htpx attacks · 97 closed end-to-end · 7 claimed but unproven · 13 with no detection here (by design) · 1 declared unpaired upstream.** Of the 104 attacks that have a detection in this repo, **93% are proven to fire** by a replay fixture.
 
 ## Closed loops
 
@@ -133,6 +133,14 @@ The attack pairs with a blue detection in the corpus, but this repo implements n
 | htpx attack | ATT&CK | Paired detection |
 | ----------- | ------ | ---------------- |
 | `adaptix-http-beacon` | `T1071.001` | `http-c2-default-profile` |
+| `aws-cloudtrail-disable` | `T1685.002` | `aws-cloudtrail-disable-audit` |
+| `aws-imds-creds` | `T1552.005` | `aws-imds-cloudtrail` |
+| `aws-secrets-manager-dump` | `T1555.006` | `aws-secrets-cloudtrail` |
+| `aws-ssm-command-exec` | `T1651` | `aws-ssm-command-cloudtrail` |
+| `azure-automation-runbook` | `T1648` | `azure-automation-activity` |
+| `azure-managed-identity-token` | `T1552.005` | `azure-managed-identity-activity` |
+| `azure-storage-key-exfil` | `T1530` | `azure-storage-activity` |
+| `azuread-azurehound` | `T1069.003`, `T1087.004`, `T1526` | `azuread-azurehound-signin` |
 | `dns-tunnel-c2` | `T1071.004` | `dns-tunnel-sysmon-22` |
 | `domain-fronting-cdn` | `T1090.004` | `domain-fronting-sni-mismatch` |
 | `gcp-gcs-mass-exfil` | `T1530` | `gcp-gcs-exfil-audit` |

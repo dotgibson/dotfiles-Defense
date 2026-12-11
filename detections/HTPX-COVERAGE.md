@@ -4,9 +4,9 @@ Where this repo's Sigma rules meet the [htpx](https://github.com/dotgibson/htpx)
 
 A **gap here is not a defect.** htpx spans SaaS and CI/CD platforms this repo has no rules for, by design — this report exists so the shape of that boundary is reviewable instead of assumed. A dead *claim* is a different matter and fails the build in `detections/check-htpx-pairing.sh`.
 
-Corpus: `dotgibson/htpx` at `863a7c2157ae` (3.4.0+2 commits (untagged: adaptix-c2 pairs, htpx#152)), pinned in `detections/htpx.pin`.
+Corpus: `dotgibson/htpx` at `1df2f577c459` (3.4.0+4 commits (untagged: cloud attack track, htpx#154)), pinned in `detections/htpx.pin`.
 
-**109 blue entries · 104 claimed here · 29 Sigma techniques no htpx entry covers · 1 declared hole upstream.**
+**117 blue entries · 104 claimed here · 29 Sigma techniques no htpx entry covers · 1 declared hole upstream.**
 
 ## htpx blue entries claimed by detection content here
 
@@ -123,6 +123,14 @@ The other side of the boundary. Each is a detection the corpus documents and thi
 
 | htpx blue entry | ATT&CK | Title |
 | --------------- | ------ | ----- |
+| `aws-cloudtrail-disable-audit` | T1685.002 | Detect CloudTrail tampering (StopLogging / DeleteTrail / event-selector change) |
+| `aws-imds-cloudtrail` | T1552.005 | Detect instance-credential exfil (role session used off-instance) |
+| `aws-secrets-cloudtrail` | T1555.006 | Detect Secrets Manager / Parameter Store dumping (CloudTrail GetSecretValue burst) |
+| `aws-ssm-command-cloudtrail` | T1651 | Detect SSM command execution (CloudTrail SendCommand / StartSession) |
+| `azure-automation-activity` | T1648 | Detect Automation runbook abuse (runbook write + job start in Activity Log) |
+| `azure-managed-identity-activity` | T1552.005 | Detect Managed Identity abuse (ARM actions by an MI off its resource) |
+| `azure-storage-activity` | T1530 | Detect Storage key / SAS exfil (listKeys on the control plane; StorageRead on data) |
+| `azuread-azurehound-signin` | T1069.003, T1087.004, T1526 | Detect AzureHound collection (Graph activity burst; non-interactive SP sign-in) |
 | `dns-tunnel-sysmon-22` | T1071.004 | Detect DNS tunneling (Sysmon 22 query volume + label length) |
 | `domain-fronting-sni-mismatch` | T1090.004 | Detect domain fronting (CDN edge from a non-browser process; SNI vs Host mismatch) |
 | `gcp-gcs-exfil-audit` | T1530 | Detect GCS bulk exfil (GCP Data Access, storage.objects.get volume) |
