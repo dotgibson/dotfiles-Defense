@@ -97,6 +97,30 @@ return {
 	"ibhagwan/fzf-lua",
 	dependencies = { "nvim-tree/nvim-web-devicons" },
 	cmd = "FzfLua",
+	-- vim.ui.select → fzf-lua, WITHOUT loading fzf-lua at startup. Nothing registered a
+	-- vim.ui.select provider before, so code actions (<leader>ca) and — on Neovim 0.13+, which routes
+	-- them through vim.ui.select — `z=` spell suggestions, :tselect and :recover all fell back to the
+	-- bare numbered inputlist(). This shim loads the plugin on the FIRST select; `opts.ui_select`
+	-- below then makes setup() register fzf-lua's provider, which replaces the shim, and the call is
+	-- re-dispatched to it. If registration ever fails, the shim hands the call to the original
+	-- function rather than recursing into itself.
+	init = function()
+		local builtin_select = vim.ui.select
+		-- No fzf binary, no swap: fzf-lua's picker would abort, so a code action on a box without
+		-- fzf would go from "numbered list" to "error". Keep the built-in there.
+		if vim.fn.executable("fzf") ~= 1 then
+			return
+		end
+		local function shim(...)
+			require("lazy").load({ plugins = { "fzf-lua" } })
+			local select = vim.ui.select == shim and builtin_select or vim.ui.select
+			if select == builtin_select then
+				vim.ui.select = builtin_select
+			end
+			return select(...)
+		end
+		vim.ui.select = shim
+	end,
 	keys = {
 		{
 			"<leader>ff",
@@ -156,6 +180,9 @@ return {
 		},
 	},
 	opts = {
+		-- Register fzf-lua as the vim.ui.select provider when setup() runs (see `init` above).
+		-- A table, not `true`: fzf-lua deprecated the boolean form. Empty = its default picker look.
+		ui_select = {},
 		-- Window geometry — NvChad's telescope layout, in fzf-lua terms.
 		winopts = {
 			height = 0.80, -- NvChad layout_config.height

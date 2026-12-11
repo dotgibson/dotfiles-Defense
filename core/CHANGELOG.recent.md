@@ -5,10 +5,44 @@ wholesale, `scripts/release.sh` runs that generator on every release, and
 `scripts/audit-core.sh` §9e fails when this file is not byte-identical to a fresh
 render. To fix a conflict or a stray edit, re-run the generator — never patch it.
 
-The last 8 released sections of `CHANGELOG.md` (v7.18.1 … v7.13.0), vendored into every OS repo's
+The last 8 released sections of `CHANGELOG.md` (v7.19.0 … v7.14.0), vendored into every OS repo's
 `core/` by `core.vendor` so `core whatsnew` can answer offline. The full changelog is
 repo-meta and stays upstream:
 [dotgibson/dotfiles-core/CHANGELOG.md](https://github.com/dotgibson/dotfiles-core/blob/main/CHANGELOG.md).
+
+## [v7.19.0] - 2026-12-11
+
+### Added
+
+- **`make fleet-health`** (`scripts/fleet-health.sh`): one live table of every fleet repo
+  (the vendoring fleet plus Core, Windows, htpx, dotfiles-nvim and dotfiles-web) with its
+  release, vendored Core vs the latest Core release, the CI verdict on the head of `main`
+  (every check run on that commit folded into passing / failing / pending), and its open
+  PRs, open issues and stale issues (untouched for 30 days, `--stale-days N`). Reads
+  everything from the GitHub API through `gh`, so it needs no cloned fleet and runs in a few
+  seconds. Exits 1 when a repo is failing CI or behind Core. The terminal twin of
+  dotfiles-web's `/status` board, which reads the same signals the same way.
+
+### Changed
+
+- **The editor moves to dotfiles-nvim v1.1.0** (`nvim.lock`, was v1.0.0). On Neovim 0.13,
+  `<Esc>` also clears built-in multicursors, put text flashes like yanked text, and
+  `scrolloffpad=1` holds the `scrolloff` margin at end of file; on every version, fzf-lua is
+  the `vim.ui.select` provider (lazy-loaded, skipped when `fzf` is absent). Every 0.13 feature
+  is version-gated, so the fleet floor stays Neovim 0.12. Also carries the editor gate's
+  async-`:checkhealth` fix and no undo file for secret-bearing buffers
+  ([dotfiles-nvim v1.1.0](https://github.com/dotgibson/dotfiles-nvim/releases/tag/v1.1.0)).
+
+### Fixed
+
+- **`verify-atuin-guard.sh` measures again on atuin 18.24.0 and later** (#1308, #1309).
+  atuin 18.24.0 (upstream #4380) moved its default data dir to `~/.atuin/data`, falling back
+  to `$XDG_DATA_HOME/atuin` only when that dir already exists. The detector's fresh sandbox
+  had none, so the seed DB landed where the script never looked and every scheduled run of
+  both premises reported `unmeasurable`. The sandbox now pre-creates the legacy data dir, and
+  a seed that lands under `~/.atuin/data` anyway is named as such. `bench-atuin-daemon.sh`
+  had the same hole (it would have skipped silently) and gets the same fix. The daemon socket
+  default does not depend on the data dir, so `_core_atuin_daemon_guard` is unaffected.
 
 ## [v7.18.1] - 2026-12-10
 
@@ -497,44 +531,3 @@ repo-meta and stays upstream:
   `tree-sitter-cli`, a warn-only `NEOVIM_FLOOR`, a tree-sitter cargo fallback that runs only
   below `TREESITTER_FLOOR`, and a floor-agreement gate. Both footnotes now describe that, and
   ³³ drops its claim that Fedora was the last non-rolling target without a floor.
-
-## [v7.13.0] - 2026-09-25
-
-### Added
-
-- **Each box now records which Core it last relinked against, and says when it is behind.**
-  `core.lock` records what a repo vendored, and nothing recorded what a box had relinked. So
-  the fallback deletion in #763 had to guess when the fleet had re-bootstrapped, and the only
-  check was a one-liner typed on each host. `bootstrap.sh` (via `blib_main`, or
-  `blib_write_relink_stamp` for a bootstrap off the driver) now writes
-  `${XDG_STATE_HOME:-~/.local/state}/dotfiles-core/bootstrap.lock`, host state in
-  `core.lock`'s read-never-sourced shape. It holds `core_sha`, `core_tag`, the lib that ran,
-  the mode and when. A dry run, an `--only`/`--skip` partial wiring or an aborted run leaves
-  the previous stamp. An identical re-run touches nothing, so the scaffolded `check-links.sh`
-  idempotency witness stays silent. `core-doctor` gains a `relink` row and a `.relink` key in
-  `--json`, which print `relinked at v7.11.0 — repo vendors v7.12.0, run ./bootstrap.sh
-  --links-only`. A "relink pending" line fires at shell start only on a real mismatch
-  (`CORE_RELINK_NUDGE=0` silences it). A box bootstrapped before this reads `unknown`, never
-  red. `bootstrap-test.yml`'s links-only leg asserts the stamp wherever the vendored lib knows
-  it (#1154).
-- **`CORE_SHADOW_CLASSICS=0` stops Core taking over standard command names.** An operator
-  who works on other people's machines trains habits on Core that fail elsewhere.
-  `cd`→`z` jumps by frecency where `cd` would have errored on a typo, and `rm -i` teaches
-  you to expect a prompt that no foreign box gives. Exported before the shell loads Core
-  (in `~/.zshenv`), the knob skips every alias in `zsh/20-aliases.zsh` that takes over a
-  standard name: `ls`, `cat`, `cd`, `vim`, `diff`, `rm`/`cp`/`mv`, `mkdir`, `tree`, `du`,
-  `ps`, `top`/`htop`, `watch`, `df`, `ping` and `help`. The names that collide with
-  nothing (`ll`, `la`, `lt`, `llt`, `catp`, `cdi`, `bat`) stay. It is unset by default,
-  so nothing changes for anyone who does not set it. In `aliases.md` each governed row now
-  has a Note that starts with _shadow_, and the suite reads the shadow set from those
-  comments, so a new shadow without the gate fails. Removing the shadows outright was
-  decided against until a real incident is recorded, the same bar as #692 (#1155).
-
-### Documentation
-
-- **The bash 3.2 floor stays, and `PORTABILITY.md` §1 now says why.** Retiring it for
-  `lib/*.sh` behind a re-exec stage-0 was costed first (#1153). It would shed about 30
-  lines of `lib/`. The injection guard stays because namerefs still expand a subscript, the
-  §5k gate stays re-scoped, and a `blib_main` stage-0 misses `dotfiles-MacBook`, the only
-  host on 3.2. `RELEASE-STRATEGY.md` §2 records it as a candidate declined before it reached
-  the Breaking Backlog.
