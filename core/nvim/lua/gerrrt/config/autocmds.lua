@@ -152,6 +152,21 @@ vim.api.nvim_create_autocmd("TextYankPost", {
   end,
 })
 
+-- Highlight the PUT text too (Neovim 0.13+). 0.13 added TextPutPost, and vim.hl.hl_op serves it
+-- exactly as it serves TextYankPost, so `p` flashes the region it landed on — the visual answer to
+-- "where did that paste go?" after a multi-line put. GATED on the event existing, not on a version
+-- number: nvim_create_autocmd() throws E216 for an unknown event, and 0.12 has no TextPutPost, so
+-- an ungated call would break startup on every box still on 0.12.
+if vim.fn.exists("##TextPutPost") == 1 and vim.hl.hl_op then
+  vim.api.nvim_create_autocmd("TextPutPost", {
+    group = highlight_yank_group,
+    pattern = "*",
+    callback = function()
+      vim.hl.hl_op({ higroup = "IncSearch", timeout = 200 })
+    end,
+  })
+end
+
 -- Format on save: trim trailing whitespace, then run conform.
 -- lsp_format = "fallback" means filetypes without a conform formatter still get
 -- formatted by their LSP (e.g. gopls), and filetypes with neither are left alone.

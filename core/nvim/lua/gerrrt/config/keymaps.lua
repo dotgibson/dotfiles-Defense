@@ -44,7 +44,18 @@ vim.keymap.set("n", "k", function()
 end, { expr = true, silent = true, desc = "Up (wrap-aware)" })
 
 -- Clear search highlight on <Esc> (freed up <leader>c to be the 'code' prefix).
-vim.keymap.set("n", "<Esc>", "<Cmd>nohlsearch<CR>", { desc = "Clear search highlights" })
+--
+-- On Neovim 0.13+ it ALSO clears multicursors (`Q` / `zq` add them). Their built-in clear key is
+-- CTRL-L, which vim-tmux-navigator owns here (<C-l> = pane right), so without this there is no way
+-- to drop the extra cursors short of :bdelete. Clearing the `nvim.multicursor` namespace is the
+-- documented equivalent (:h mcursor-clear). Gated so 0.12 doesn't mint a namespace it never uses.
+local has_multicursor = vim.fn.has("nvim-0.13") == 1
+vim.keymap.set("n", "<Esc>", function()
+	vim.cmd.nohlsearch()
+	if has_multicursor then
+		vim.api.nvim_buf_clear_namespace(0, vim.api.nvim_create_namespace("nvim.multicursor"), 0, -1)
+	end
+end, { desc = "Clear search highlights (and multicursors on 0.13+)" })
 
 -- Centered search / scroll
 vim.keymap.set("n", "n", "nzzzv", { desc = "Next search result (centered)" })

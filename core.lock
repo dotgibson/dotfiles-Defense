@@ -2,7 +2,7 @@
 # Regenerated ONLY by Core's fan-out ('make sync' in dotfiles-core) — never
 # hand-edit, and never 'git subtree pull' by hand: that moves core/ but not
 # this file, and core-integrity.sh then reports TAMPERED. See VENDORING.md.
-core_version=7.18.1
-core_sha=0deeb8fcac8049191f90976e7b43f3ad7303426d
-core_ref=0deeb8fcac8049191f90976e7b43f3ad7303426d
-core_tag=v7.18.1
+core_version=7.19.0
+core_sha=6ca25e347c0d26b7fafc1a5e4f056a4095b48380
+core_ref=6ca25e347c0d26b7fafc1a5e4f056a4095b48380
+core_tag=v7.19.0
