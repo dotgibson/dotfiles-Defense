@@ -56,6 +56,13 @@ Host *
   ControlPath ~/.ssh/sockets/%r@%h:%p
   ControlPersist 10m
 
+  # Nested tmux: carry this tmux's layer count to the far side, where its tmux adds one
+  # and shows "L2" (tmux/scripts/tmux-nest.sh). An LC_* name because stock sshd configs
+  # on Debian/Ubuntu/Kali/macOS already `AcceptEnv LANG LC_*`; a server that does not
+  # simply drops it, and the remote bar falls back to "remote, depth 1". SendEnv
+  # ACCUMULATES across matches, so a drop-in cannot remove it, only add to it.
+  SendEnv LC_DOTFILES_DEPTH
+
   # Keep-alives so idle sessions don't silently drop
   ServerAliveInterval 60
   ServerAliveCountMax 3

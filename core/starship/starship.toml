@@ -95,8 +95,9 @@ SUSE = " "
 openSUSE = " "
 # starship names Kali `Kali`; without a symbol it draws its own default — a dragon emoji,
 # tofu wherever no colour-emoji font is installed. The Offense and Defense role heroes
-# (#948) film on Kali, which is how this one surfaced.
-Kali = " "
+# (#948) film on Kali, which is how this one surfaced. Two spaces, not one: the dragon
+# draws wider than its cell and swallowed the single space, touching the user name.
+Kali = "  "
 Raspbian = "󰐿 "
 Mint = "󰣭 "
 Macos = "󰀵 "

@@ -146,6 +146,7 @@ tmux/scripts/tmux-battery.sh
 tmux/scripts/tmux-cheat.sh
 tmux/scripts/tmux-claude.sh
 tmux/scripts/tmux-menu.sh
+tmux/scripts/tmux-nest.sh
 tmux/scripts/tmux-netinfo.sh
 tmux/scripts/tmux-scratch.sh
 tmux/scripts/tmux-sesh.sh
