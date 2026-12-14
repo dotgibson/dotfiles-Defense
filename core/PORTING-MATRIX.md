@@ -914,7 +914,8 @@ the cleanest way to get 0.14.1 onto Gentoo or Debian/Kali without waiting for th
 **No `bootstrap.sh` installs it anywhere**, but it is not detect-only across the board:
 `dotfiles-Alpine` (`lnav`), `dotfiles-Gentoo` (`app-admin/lnav`), `dotfiles-Fedora` (`lnav`,
 dotgibson/dotfiles-Fedora#209) and `dotfiles-openSUSE` (`lnav`, Tumbleweed only —
-dotgibson/dotfiles-openSUSE#229) all carry it in `install/packages.txt`, and the MacBook
+dotgibson/dotfiles-openSUSE#229) all carry it in `install/packages.txt`, as does
+`dotfiles-Debian` for Kali only (its Mac-parity tier, dotgibson/dotfiles-Debian#108), and the MacBook
 `Brewfile` has it too (added 2026-07-15). Fedora's copy is the per-release build in the table
 below, so an F44 box gets 0.13.2, not upstream's 0.14.1. On the other two Linux repos
 `core-doctor` reports it present only once you install it yourself. So `lnav` sits in

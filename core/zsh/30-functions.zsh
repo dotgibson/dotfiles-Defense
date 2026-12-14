@@ -2662,6 +2662,74 @@ pullall() {
   return $((fail > 0))
 }
 
+# ── ssh — nested-tmux aware ───────────────────────────────────────────────────
+# tmux runs on every box, so `ssh host` from a tmux pane lands in a SECOND tmux on the
+# far side. This wrapper makes the outer one step aside for the length of the connection:
+# tmux/scripts/tmux-nest.sh `mark` puts the outer session in passthrough (prefix None,
+# key table `off`, status hidden — one bar, one C-a, both the remote's) and `unmark` puts
+# it back when ssh returns, however it returns (the `always` block runs on Ctrl-C and on a
+# dropped link too). It also hands the remote this tmux's depth as LC_DOTFILES_DEPTH so
+# the remote bar can say "L2". tmux/tmux.conf has the F12 manual toggle and the account.
+#
+# It only steps in for an INTERACTIVE login — `ssh host`, or `-t` forcing a tty. A remote
+# command (`ssh host uptime`), -N/-f/-T/-W/-O/-G/-V/-Q, a non-tty, a shell outside tmux,
+# or DOTFILES_TMUX_NEST=0 all go straight to `command ssh` untouched. Not a _core_help
+# verb on purpose: `ssh -h` must stay ssh's own.
+_core_ssh_interactive() { # args = ssh's argv → 0 when it opens an interactive login
+  emulate -L zsh
+  local a c host="" force=0 i
+  local takes='BbcDEeFIiJLlmoPpRSw' # option letters that take a value (man ssh)
+  while (($#)); do
+    a="$1"
+    shift
+    if [[ -n "$host" ]]; then
+      ((force)) # a remote command follows the host: interactive only under -t
+      return
+    fi
+    case "$a" in
+      --)
+        host="${1:-}"
+        [[ -n "$host" ]] && shift
+        ;;
+      -?*)
+        for ((i = 2; i <= ${#a}; i++)); do
+          c="${a[i]}"
+          case "$c" in
+            [NTfWOGVQ]) return 1 ;; # no session / no tty / not a login at all
+            t) force=1 ;;
+            *)
+              if [[ "$takes" == *"$c"* ]]; then
+                ((i < ${#a})) || shift # value in the next word (`-p 22`), not glued (`-p22`)
+                break
+              fi
+              ;;
+          esac
+        done
+        ;;
+      *) host="$a" ;;
+    esac
+  done
+  [[ -n "$host" ]]
+}
+
+ssh() {
+  emulate -L zsh
+  local nest="${XDG_CONFIG_HOME:-$HOME/.config}/tmux/scripts/tmux-nest.sh" depth
+  if [[ -z "${TMUX:-}" || -z "${TMUX_PANE:-}" || "${DOTFILES_TMUX_NEST:-1}" == 0 \
+     || ! -t 0 || ! -t 1 || ! -x "$nest" ]] || ! _core_ssh_interactive "$@"; then
+    command ssh "$@"
+    return
+  fi
+  depth="$(tmux display-message -p -t "$TMUX_PANE" '#{@dot_depth}' 2>/dev/null)"
+  [[ "$depth" == <-> ]] || depth=1
+  "$nest" mark "$TMUX_PANE"
+  {
+    LC_DOTFILES_DEPTH="$depth" command ssh "$@"
+  } always {
+    "$nest" unmark "$TMUX_PANE"
+  }
+}
+
 # core-help (alias: cheat) — a scannable cheat sheet of what Core actually gives
 # you on this box: the shell functions, the custom keybindings, and the update /
 # maintenance verbs. Static + instant — the discoverability surface for the Core

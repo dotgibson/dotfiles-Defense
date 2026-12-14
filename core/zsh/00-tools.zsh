@@ -646,6 +646,26 @@ if [[ -n ${_CORE_OSC133:-} ]]; then
   precmd_functions=(${precmd_functions:#_core_osc133_prompt} _core_osc133_prompt)
 fi
 
+# ── Never draw a prompt on the alternate screen (inside tmux) ─────────────────
+# A full-screen program that dies without restoring the terminal (a killed TUI, a pager
+# whose cleanup never ran) leaves the pane on the ALTERNATE screen, and the shell carries
+# on there. Nothing written on the alternate screen enters tmux's history, so every
+# command after it scrolls away for good; and tmux 3.8's default WheelUpPane hands the
+# wheel to an alternate-screen pane instead of entering copy mode, so it cannot even be
+# scrolled. A prompt is proof no full-screen program owns the pane, so leave the
+# alternate screen before drawing one. `?1047l`, not `?1049l`: it switches back WITHOUT
+# restoring a saved cursor, and tmux ignores it on a pane already on the main screen, so
+# on a healthy pane it is a no-op. tmux-only: there the behaviour was measured.
+if [[ -n ${TMUX:-} && ${TERM:-} != dumb ]]; then
+  _core_altscreen_guard() {
+    local -i rc=$?
+    print -rn -- $'\e[?1047l'
+    return $rc
+  }
+  # FIRST, so the command-block rule below lands on the main screen too.
+  precmd_functions=(_core_altscreen_guard ${precmd_functions:#_core_altscreen_guard})
+fi
+
 # Register only when the pair has work to do: marks stood down AND no starship means a
 # box must not carry the hooks at all.
 if [[ -n ${HAVE_STARSHIP:-} || -n ${_CORE_OSC133:-} ]]; then
