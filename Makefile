@@ -183,6 +183,9 @@ htpx: ## Do the htpx entries this repo names still exist? (fetches the pinned ht
 	@# detection → proof-it-fires), so it rides the one fetch too. --check is a drift gate
 	@# over PURPLE-LOOP.md, byte-compared like the coverage check above it.
 	@./detections/purple-loop.sh --check
+	@# The emulation-plan detection packs (EMULATION-PLANS.md) are the fourth reader of the
+	@# one fetch: per actor plan, each step's purple-loop verdict. Drift-gated here too.
+	@./detections/emulation-plans.sh --check
 
 htpx-report: ## Rewrite HTPX-COVERAGE.md from the rules + the pinned corpus
 	@# The bare generator, for after you add a rule or bump detections/htpx.pin. `make htpx`
@@ -195,11 +198,19 @@ purple-loop: ## Rewrite PURPLE-LOOP.md: every htpx attack, traced to the proof i
 	@# htpx pin. Fire the proof for one attack with `detections/purple-loop.sh --run <attack>`.
 	@./detections/purple-loop.sh
 
+emulation-plans: ## Rewrite EMULATION-PLANS.md: each actor plan's steps traced round the purple loop
+	@# The bare generator, twin of purple-loop. `make htpx` gates EMULATION-PLANS.md with
+	@# --check; this regenerates it after you bump the htpx pin (bringing new/changed plans)
+	@# or a step's purple-loop verdict changes. Reads the plans from the pinned corpus and the
+	@# per-step verdict from `purple-loop.sh --list` — it defines no new classification.
+	@./detections/emulation-plans.sh
+
 ## ── behaviour ────────────────────────────────────────────────────────────────
 
 test: ## Run the repo's behavioural checks
 	@./tests/test-defense.sh
 	@./tests/test-purple-loop.sh
+	@./tests/test-emulation-plans.sh
 	@echo "✓ tests pass"
 
 dry-run: ## Preview the full bootstrap plan, changing nothing

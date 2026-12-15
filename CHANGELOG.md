@@ -1021,6 +1021,20 @@ under `[Unreleased]` from here.
 
 ### Added
 
+- **Emulation-plan detection packs — `detections/emulation-plans.sh` + generated
+  `EMULATION-PLANS.md`.** For each htpx emulation plan (an ordered chain of red attacks mapped
+  to a threat actor, new in htpx#155), the per-actor *detection pack*: walk the chain step by
+  step and attach each step's purple-loop verdict, so the report answers "run this whole actor
+  chain — which steps do I catch and prove, and which am I blind to?". It defines **no** new
+  classification: the status is read from `purple-loop.sh --list` (itself the drift-gated join
+  of the pinned corpus, `HTPX-COVERAGE.md` and the validation manifests) and the plans come
+  from the same pinned corpus — the fourth reader of the one htpx fetch, drift-gated with
+  `--check` in `make htpx` and the sigma workflow. At the 3.4.0+5 pin the two shipped plans
+  land as `ransomware-affiliate` 11/13 steps closed end-to-end (2 claimed-but-unproven) and
+  `entra-azure-intrusion` 4/8 closed (1 unproven, 3 blind here by design — the cloud slice has
+  companion-only analytics and no replay plane). `detections/htpx.pin` bumped 1df2f57→adc4e04
+  (3.4.0+4 → +5) to bring `plans/` into the pinned checkout; the existing coverage and
+  purple-loop reports change only in their pin-header line (entries/ is untouched by #155).
 - **SMB-named-pipe C2 beacon detection — the host-plane half of the C2 quick-start pack.**
   `detections/sigma/command_and_control/smb_beacon_named_pipe_sysmon_17_18.yml` (the first rule
   under a new `command_and_control/` tactic directory) reads Sysmon PipeEvent 17/18 for the

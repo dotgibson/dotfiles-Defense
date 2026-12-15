@@ -22,7 +22,7 @@ validation note. Real IOC values from cases stay in `~/cases/*/iocs`, never here
 ## CI gate — the rules are validated as code
 
 The Sigma rules are gated on every change by `.github/workflows/sigma.yml` (the
-repo's `lint.yml` only covers shell). Fifteen hard checks, no advisory:
+repo's `lint.yml` only covers shell). Sixteen hard checks, no advisory:
 
 1. **Structural lint** (hermetic) —
    `sigma check --fail-on-issues -c detections/sigma-validation-config.yml`.
@@ -155,8 +155,16 @@ repo's `lint.yml` only covers shell). Fifteen hard checks, no advisory:
    committed report stops matching the corpus + coverage + manifests, i.e. when a rule, a
    fixture or a pairing lands and nobody regenerated. `--run <attack>` fires an attack's proof
    fixtures through the real validation runners; `--plan` prints what it would fire.
+16. **emulation-plan detection packs drift** — `detections/emulation-plans.sh --check`.
+   `EMULATION-PLANS.md` is *generated*: one section per htpx **emulation plan** (an ordered
+   chain of red attacks mapped to a threat actor), tracing each step round the purple loop so
+   the pack shows, per actor, which steps a detection here catches and has proven to fire. It
+   adds no new verdict — each step's status is read from `purple-loop.sh --list`, and the
+   plans come from the same pinned corpus — so it fails only when the committed report stops
+   matching the plans or the classification, i.e. when a plan, a rule, a fixture or the pin
+   moves and nobody regenerated.
 
-Three of those gates read the **pinned** htpx corpus, which is what makes their verdict
+Four of those gates read the **pinned** htpx corpus, which is what makes their verdict
 reproducible — and also means they cannot see upstream moving. `.github/workflows/htpx-drift.yml`
 covers that gap on a weekly schedule: it asks whether htpx's `entries/` has changed and files
 one issue when it has, leading with any entry this repo *names* that upstream no longer
@@ -190,6 +198,7 @@ detections/check-attack-tags.sh                                                 
 detections/check-htpx-pairing.sh                                                            # every htpx entry this repo names still exists upstream
 detections/gen-htpx-coverage.sh --check                                                     # htpx pairing report (HTPX-COVERAGE.md) drift
 detections/purple-loop.sh --check                                                           # purple-loop closure report (PURPLE-LOOP.md) drift
+detections/emulation-plans.sh --check                                                       # emulation-plan detection packs (EMULATION-PLANS.md) drift
 ```
 
 `convert.sh` is the reproducible "Sigma → backend" *compile check*: it compiles each

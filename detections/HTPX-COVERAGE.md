@@ -4,7 +4,7 @@ Where this repo's Sigma rules meet the [htpx](https://github.com/dotgibson/htpx)
 
 A **gap here is not a defect.** htpx spans SaaS and CI/CD platforms this repo has no rules for, by design — this report exists so the shape of that boundary is reviewable instead of assumed. A dead *claim* is a different matter and fails the build in `detections/check-htpx-pairing.sh`.
 
-Corpus: `dotgibson/htpx` at `1df2f577c459` (3.4.0+4 commits (untagged: cloud attack track, htpx#154)), pinned in `detections/htpx.pin`.
+Corpus: `dotgibson/htpx` at `adc4e040a010` (3.4.0+5 commits (untagged: emulation plans, htpx#155)), pinned in `detections/htpx.pin`.
 
 **117 blue entries · 104 claimed here · 29 Sigma techniques no htpx entry covers · 1 declared hole upstream.**
 
