@@ -4,7 +4,7 @@ One row per **htpx attack**, traced the whole way round the purple loop: the att
 
 This is the join of three things already true in the tree, not a fourth source: the red→blue pairing from the pinned corpus, the blue→rule claim from [`HTPX-COVERAGE.md`](HTPX-COVERAGE.md), and the rule→proof manifests under [`docker/validation/`](../docker/validation/). A **closed** loop is the whole chain: an attack whose paired detection is implemented here **and** proven to fire by a committed fixture. *Claimed but unproven* and *no detection here* are honest states, not defects — see the notes under each.
 
-Corpus: `dotgibson/htpx` at `1df2f577c459` (3.4.0+4 commits (untagged: cloud attack track, htpx#154)), pinned in `detections/htpx.pin`.
+Corpus: `dotgibson/htpx` at `adc4e040a010` (3.4.0+5 commits (untagged: emulation plans, htpx#155)), pinned in `detections/htpx.pin`.
 
 **118 htpx attacks · 97 closed end-to-end · 7 claimed but unproven · 13 with no detection here (by design) · 1 declared unpaired upstream.** Of the 104 attacks that have a detection in this repo, **93% are proven to fire** by a replay fixture.
 

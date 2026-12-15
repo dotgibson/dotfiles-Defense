@@ -45,6 +45,8 @@ on:
       - "detections/HTPX-COVERAGE.md"
       - "detections/purple-loop.sh"
       - "detections/PURPLE-LOOP.md"
+      - "detections/emulation-plans.sh"
+      - "detections/EMULATION-PLANS.md"
       - "detections/requirements.txt"
       - "DEFENSE-METHODOLOGY.md"
       - ".github/workflows/sigma.yml"
@@ -249,3 +251,14 @@ jobs:
         # the corpus + coverage + manifests, i.e. when someone adds a rule, a fixture or a
         # pairing and does not regenerate. Offline and hermetic — pure stdlib, no engine.
         run: ./detections/purple-loop.sh --check
+
+      - name: emulation-plan detection packs drift gate (hard gate)
+        # EMULATION-PLANS.md is the fourth reader of this same pinned corpus. For each htpx
+        # emulation PLAN (an ordered chain of red attacks mapped to a threat actor), it walks
+        # the steps in order and attaches each one's purple-loop verdict — the per-actor
+        # detection pack: "run this whole chain, which steps do I catch and which am I blind
+        # to?". It defines no new classification — the status is read from `purple-loop.sh
+        # --list`, the plans from the same pinned corpus — so it is byte-compared and fails
+        # only when a plan, a rule, a fixture or the pin moves and the report was not
+        # regenerated. Offline and hermetic — pure stdlib, no engine.
+        run: ./detections/emulation-plans.sh --check

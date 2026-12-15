@@ -64,6 +64,6 @@
 # is exactly what the pin exists to prevent. dotgibson/dotfiles-Offense#251.
 repo	dotgibson/htpx
 branch	main
-sha	1df2f577c459683796bdd304e5cfd44186ba1716
-version	3.4.0+4
-tag	3.4.0+4 commits (untagged: cloud attack track, htpx#154)
+sha	adc4e040a0108224eb8f73b7cc3e8444e0a89206
+version	3.4.0+5
+tag	3.4.0+5 commits (untagged: emulation plans, htpx#155)
