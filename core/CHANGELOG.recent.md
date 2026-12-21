@@ -5,14 +5,89 @@ wholesale, `scripts/release.sh` runs that generator on every release, and
 `scripts/audit-core.sh` §9e fails when this file is not byte-identical to a fresh
 render. To fix a conflict or a stray edit, re-run the generator — never patch it.
 
-The last 8 released sections of `CHANGELOG.md` (v7.20.1 … v7.15.1), vendored into every OS repo's
+The last 8 released sections of `CHANGELOG.md` (v7.21.0 … v7.16.0), vendored into every OS repo's
 `core/` by `core.vendor` so `core whatsnew` can answer offline. The full changelog is
 repo-meta and stays upstream:
 [dotgibson/dotfiles-core/CHANGELOG.md](https://github.com/dotgibson/dotfiles-core/blob/main/CHANGELOG.md).
 
+## [v7.21.0] - 2026-12-21
+
+### Added
+
+- **Core tools without compiling, on any Linux distro** (`lib/tool-assets.tsv`,
+  `blib_install_tool_assets` in `lib/bootstrap-lib.sh`). yazi, viddy, ouch, jnv, ast-grep,
+  hyperfine, watchexec and jj are probed by Core but not packaged everywhere: Kali has none
+  of them, Fedora and Gentoo only hyperfine. An OS repo can now call
+  `blib_install_tool_assets` after its own package install, and each tool that is still
+  missing is fetched as a pinned release binary, checked against its SHA-256 and copied to
+  `~/.local/bin`. A tool already on PATH is skipped, so the package manager always wins. A
+  checksum mismatch installs nothing. x86_64 and aarch64 are pinned; a glibc-only build is
+  skipped on a musl box. `DOTFILES_TOOL_ASSETS=0` turns it off, and
+  `make update-tool-assets` refreshes the hashes after a version bump.
+- **Ansible in the global mise tools** (`mise/config.toml`). `ansible = "latest"` installs the
+  full community package into its own venv, so `ansible-playbook`, `ansible-galaxy` and
+  `ansible-vault` are on PATH after `mise install`. It uses mise's registry short name on
+  purpose: that entry exposes the ansible-core commands, which an explicit `pipx:ansible`
+  would not. Installs through uv, which every OS layer already ships. A new box gets it from
+  bootstrap. An already-provisioned box keeps its own `~/.config/mise/config.toml` (a copy,
+  never overwritten; bootstrap only reports the drift), so run `mise use -g ansible` there.
+
+### Fixed
+
+- **lazygit no longer edits the vendored `core/` copy on first launch.** lazygit 0.66+
+  migrates the deprecated `gui.branchColors` key and writes `~/.config/lazygit/config.yml`
+  back — a symlink into `core/lazygit/config.yml` — so a box read as **TAMPERED** and its
+  next sync stalled. The branch colours now sit at `gui.theme.branchColorPatterns`, the
+  form lazygit itself writes, so there is nothing left for it to migrate. lazygit older
+  than 0.66 ignores that key and simply shows `main`/`master` uncoloured.
+
+### Changed
+
+- **The atuin daemon guard version-gates itself off on atuin ≥ 18.28.0** (`zsh/00-tools.zsh`,
+  `zsh/30-functions.zsh`, `atuin/config.toml`). The guard works around atuin silently
+  discarding history when the daemon is enabled but unreachable — a premise the
+  atuin-guard-verify dispatch measured GONE at 18.28.0 (dotgibson/dotfiles-core#1326): atuin
+  now writes the row locally and warns on stderr. On an atuin at or above the fix the guard
+  reads the version once (cached), unhooks, and leaves the daemon setting untouched, since its
+  degrade (`ATUIN_DAEMON__ENABLED=false`) would otherwise delete the autostart launcher Alpine
+  and macOS depend on. Below 18.28.0 it behaves exactly as before; the 18.24–18.27 gap is
+  unmeasured, so the gate is conservative and keeps the guard active there. `core-doctor`
+  reports the stood-down state and version. The anchor recording the last version the discard
+  premise HELD at (18.23.0) is unchanged; a new boundary (`_CORE_ATUIN_DISCARD_FIXED_AT`) drives
+  the gate.
+- **Core releases have a weekly ceiling and four out-of-band triggers**
+  (`RELEASE-STRATEGY.md` §2). Routine content batches into at most one release a week,
+  cut after Monday's freshness PR; a security fix, a regression on a real box, a dead
+  fan-out or a sync PR held red by a Core defect ships the same day as a patch. Changes
+  that vendor nothing out never justify a release on their own. A new subsection says how
+  a release reaches the two upkeep tiers: four hand-merged repos behind the canary, six
+  community repos that auto-merge and are not, and `dotfiles-Windows` in neither. The
+  stale "every 1–2 days" measurement is replaced with the pace the tags actually show.
+- **Community-maintained repos take Core releases by auto-merge** (`sync-fanout.yml`,
+  `scripts/os-repos.txt`). A trailing `# community` marker in the fleet list now marks
+  dotfiles-Arch, -Fedora, -NixOS, -Alpine, -Gentoo and -openSUSE. Their sync PR is set to
+  auto-merge (squash) and lands once that repo's required checks pass; MacBook, Debian and
+  the role repos still merge by hand, canary first. Every reader of the list now strips a
+  trailing comment with the whitespace before it, and `freshness.yml`'s clone loop, which
+  only skipped whole-line comments, strips trailing ones too.
+
 ## [v7.20.1] - 2026-12-14
 
 ### Fixed
+
+- **A fleet with no community-maintained repo no longer stops every release fan-out**
+  (`.github/workflows/sync-fanout.yml`). The step that reads the `# community` markers from
+  `scripts/os-repos.txt` ran `grep` under `set -euo pipefail`, and `grep` exits 1 when
+  nothing matches: removing the last marker would have aborted the fan-out before a single
+  repo was cloned, on every release. No match now means "no auto-merge repos"; only a real
+  `grep` error (an unreadable list) still stops the step.
+
+- **Making a pane or window on your own box mid-ssh no longer needs F12 first**
+  (`tmux/tmux.conf`). Nested-tmux passthrough sends every key, C-a included, to the remote
+  tmux, so a split beside the ssh meant fn+F12, split, and F12 again on the way back.
+  While passthrough is on, C-b is now this tmux's prefix: `C-b |` / `C-b c` act here, the
+  new pane drops passthrough by itself, and returning to the ssh pane restores it.
+  `C-b C-b` sends a literal C-b through. C-a still goes to the remote box.
 
 - **The v7.20.0 fan-out was refused by its own audit** (`scripts/gen-porting-matrix.sh`).
   dotfiles-Debian's Kali Mac-parity tier (dotgibson/dotfiles-Debian#108) now installs
@@ -294,19 +369,3 @@ repo-meta and stays upstream:
   that lacks the commit or its tags is told to fetch rather than called unreleased. The fan-out
   is unaffected (it passes the released SHA). `SYNC_ALLOW_UNRELEASED=1` is the explicit,
   logged override. `--dry-run` refuses too, so a rehearsal says what the real run would.
-
-## [v7.15.1] - 2026-10-14
-
-### Fixed
-
-- **`PORTING-MATRIX.md` footnote ¹² no longer says `1password-cli` has no `::gentoo` atom.**
-  The main tree carries `app-admin/op-cli-bin` (2.23.0, `~amd64 ~arm64`), a twin of GURU's
-  `app-misc/1password-cli` (2.39.0, also `~arch`). GURU stays the route because it is newer,
-  so ¹² now names the twin and says why it is not added, and ¹³ points at ¹². No cell changes;
-  dotfiles-Gentoo's package list, bootstrap and keywords are untouched (dotgibson/dotfiles-Gentoo#214).
-- **`PORTING-MATRIX.md` no longer says a privileged Gentoo bootstrap installs no gum.**
-  dotgibson/dotfiles-Gentoo#218 adds `charm.land/gum/v2` to that path's go-install block,
-  because gum has no ebuild and `gentoo/mise-tools.toml` covers only `--user`. Footnote ³⁰
-  now names both providers. Footnote ³¹'s module-path table gains a `gum` row (six of eight
-  rows now need more than the repo URL), and its "go-installed by no `bootstrap.sh`" line
-  now names dotfiles-Gentoo. No cell changes.

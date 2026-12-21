@@ -39,6 +39,15 @@
 # from a clone still sitting under its old directory name — rename the line here, not
 # every checkout in the fleet.
 #
+# COMMUNITY-MAINTAINED repos carry a trailing `# community` marker. Every reader strips
+# comments, so the marker changes nothing about who is in the fleet: a community repo still
+# gets every Core release. It changes how the release LANDS there: sync-fanout.yml turns on
+# auto-merge (squash) for that repo's sync PR, so it merges itself once the repo's required
+# checks pass, instead of waiting for a hand merge. Full-upkeep repos (no marker) still
+# merge by hand, canary first, per RELEASE-STRATEGY.md. Decided 2026-12-15: MacBook, Debian
+# and the two Role repos keep full upkeep (as does Windows, outside this list); the six other
+# OS repos are community-maintained.
+#
 # Order is the fan-out order. Keep it case-insensitively alphabetical after
 # dotfiles-MacBook (the reference implementation), which stays first so a smoke sync
 # hits it soonest — i.e. Alpine sorts before Arch ('l' before 'r').
@@ -68,12 +77,12 @@
 #     scripts/sync-nvim.sh, and the tree-vs-pin gate in audit-core.sh §9q.
 # ──────────────────────────────────────────────────────────────────────────────
 dotfiles-MacBook
-dotfiles-Alpine
-dotfiles-Arch
+dotfiles-Alpine    # community
+dotfiles-Arch      # community
 dotfiles-Debian
 dotfiles-Defense
-dotfiles-Fedora
-dotfiles-Gentoo
-dotfiles-NixOS
+dotfiles-Fedora    # community
+dotfiles-Gentoo    # community
+dotfiles-NixOS     # community
 dotfiles-Offense
-dotfiles-openSUSE
+dotfiles-openSUSE  # community

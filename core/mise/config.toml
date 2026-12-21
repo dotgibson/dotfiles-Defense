@@ -58,6 +58,19 @@ foundry   = "latest" # provides forge/cast/anvil/chisel — `forge fmt` (conform
 # MISE_DISABLE_TOOLS=foundry from local shell config (the ENV-var idiom already used for
 # MISE_TRUSTED_CONFIG_PATHS below). zig and terraform ship self-contained binaries and run everywhere.
 
+# Infrastructure automation. `ansible` is the full community package (ansible-core plus the
+# bundled collections), so ansible-playbook / ansible-galaxy / ansible-vault work out of the box.
+# It is a Python app installed into its own venv on the python above, not into the system
+# Python. The short name matters: mise's registry entry for `ansible` sets `expose =
+# ["ansible-core"]`, which is what puts ansible-playbook and friends on PATH (they ship in the
+# ansible-core dependency, not in `ansible` itself). An explicit `pipx:ansible` does NOT carry
+# that option and installs with no commands at all. `expose` needs uv, which every OS layer
+# already installs; a box with only pipx needs the `uvx = false, expose = [], pipx_args =
+# "--include-deps"` form from mise's pypi-backend docs in its local copy instead.
+# A project that pins its own Ansible (a requirements.txt / uv-managed .venv) still wins inside
+# that project — this is the global default for ad-hoc runs, like every other line here.
+ansible = "latest"
+
 # Distro note: on boxes where bootstrap installs `cargo` via the package manager
 # (e.g. Fedora, for building yazi/dust), mise's `rust` here will take PATH
 # precedence — which is fine (mise's toolchain is newer). If you'd rather the

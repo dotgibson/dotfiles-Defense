@@ -1,0 +1,44 @@
+# lib/tool-assets.tsv — pinned, SHA-256-verified release downloads for the Core tools
+# that some distros do not package. Read by blib_install_tool_assets (lib/bootstrap-lib.sh).
+#
+# What this is FOR: Core probes these tools (HAVE_* in zsh/00-tools.zsh) and lights up
+# an alias or helper when one is on PATH. Where a distro's package manager carries the
+# tool, the OS repo installs it from there and this file never fires: the installer skips
+# any tool whose first binary is already on PATH. Where it does not (Kali has none of
+# these; Fedora and Gentoo package only hyperfine), an OS repo calls
+# blib_install_tool_assets and gets a prebuilt binary instead of a cargo compile.
+#
+# Linux only. macOS gets these from the Brewfile; Windows replicates Core in PowerShell.
+#
+# Columns, TAB-separated:
+#   name     the tool, as the caller names it (blib_install_tool_assets yazi jj …)
+#   version  pinned upstream version; {V} in the url expands to it
+#   arch     uname -m (x86_64 | aarch64)
+#   libc     any = static or musl build, runs everywhere; gnu = needs glibc (skipped on
+#            a musl box such as Alpine rather than installing a binary that cannot start)
+#   bins     comma-separated executables to take out of the asset into ~/.local/bin;
+#            the FIRST is the presence probe
+#   sha256   of the asset at url. Refresh with scripts/update-tool-assets.sh after a bump.
+#   url      the release asset
+#
+# Prefer STATIC musl assets: they run on glibc and musl alike, so one row serves Alpine too.
+# Check with `file`: a musl build can still be DYNAMICALLY linked against /lib/ld-musl-*,
+# which will not start on a glibc box. ast-grep's musl zip is exactly that, so its rows
+# pin the glibc build and are marked gnu (Alpine packages ast-grep itself).
+# name	version	arch	libc	bins	sha256	url
+yazi	26.9.1	x86_64	any	yazi,ya	9b9c39decccf8cb0ff53a7d637d38f8a79d93bbd0099f4ea9c619ef6bb392f5d	https://github.com/sxyazi/yazi/releases/download/v{V}/yazi-x86_64-unknown-linux-musl.zip
+yazi	26.9.1	aarch64	any	yazi,ya	dd569daecaae914185f295634109295ccd25c1b42b02eb89a74f651970024f2e	https://github.com/sxyazi/yazi/releases/download/v{V}/yazi-aarch64-unknown-linux-musl.zip
+viddy	1.3.1	x86_64	any	viddy	c0406da6c19bbfbf0381a1a54cf7098a97372c15e5d64bed38e4b8be53e8455e	https://github.com/sachaos/viddy/releases/download/v{V}/viddy-v{V}-linux-x86_64.tar.gz
+viddy	1.3.1	aarch64	any	viddy	4bf88aa5443b09a49e8af55c1e92ff6148486856703b8f886e1984b0e541af4d	https://github.com/sachaos/viddy/releases/download/v{V}/viddy-v{V}-linux-arm64.tar.gz
+ouch	0.8.3	x86_64	any	ouch	eaab9b997a823f584557ac5f85205105ae577a4c4fbd23926b686469cfa19881	https://github.com/ouch-org/ouch/releases/download/{V}/ouch-x86_64-unknown-linux-musl.tar.gz
+ouch	0.8.3	aarch64	any	ouch	4619158de69e65e8d23147c3d8b46b116feb0259c8a1704df7d792394c2b5847	https://github.com/ouch-org/ouch/releases/download/{V}/ouch-aarch64-unknown-linux-musl.tar.gz
+jnv	0.7.1	x86_64	any	jnv	43bc90e8875f10790e2e69adba5dcc48cff393d0ebc59b9947449feb349b42e8	https://github.com/ynqa/jnv/releases/download/v{V}/jnv-x86_64-unknown-linux-musl.tar.xz
+jnv	0.7.1	aarch64	gnu	jnv	88b1a1f5cbc703d2f45fec6b8b4a8f9c35e9969c84565c00d27cc84baa0c0da8	https://github.com/ynqa/jnv/releases/download/v{V}/jnv-aarch64-unknown-linux-gnu.tar.xz
+ast-grep	0.51.4	x86_64	gnu	ast-grep	d45e3e09868fe7feda84a8d3ea507529c651b5a251e4a39b628a4030180b02e1	https://github.com/ast-grep/ast-grep/releases/download/{V}/app-x86_64-unknown-linux-gnu.zip
+ast-grep	0.51.4	aarch64	gnu	ast-grep	f69f77886e2facaf1ef953566f2dc50cbdc8a6ee0f491d77bbb213443fc7113b	https://github.com/ast-grep/ast-grep/releases/download/{V}/app-aarch64-unknown-linux-gnu.zip
+hyperfine	2.0.0	x86_64	any	hyperfine	38e59087bd65520930a13cf513d8a493b7043741e8ad62349a8a9929eb61bc5c	https://github.com/sharkdp/hyperfine/releases/download/v{V}/hyperfine-v{V}-x86_64-unknown-linux-musl.tar.gz
+hyperfine	2.0.0	aarch64	any	hyperfine	f0591c2cb8f66f2d2624d23979cf96dc99a67cb935f9925c82b9a4e3ffe5b2e1	https://github.com/sharkdp/hyperfine/releases/download/v{V}/hyperfine-v{V}-aarch64-unknown-linux-musl.tar.gz
+watchexec	2.9.1	x86_64	any	watchexec	6f453d071770f175eae3114a43003b7d339831a72c14cfc35c05a149f07655c3	https://github.com/watchexec/watchexec/releases/download/v{V}/watchexec-{V}-x86_64-unknown-linux-musl.tar.xz
+watchexec	2.9.1	aarch64	any	watchexec	c03f68f2e810ffb5fe775779d3fd9f984955872c72cee983b5fe4c8ab2015420	https://github.com/watchexec/watchexec/releases/download/v{V}/watchexec-{V}-aarch64-unknown-linux-musl.tar.xz
+jj	0.48.0	x86_64	any	jj	8b9f6a597d9c06a6e12cc4462438ce0b19c8bf493344423f8d66a099601ffd2e	https://github.com/jj-vcs/jj/releases/download/v{V}/jj-v{V}-x86_64-unknown-linux-musl.tar.gz
+jj	0.48.0	aarch64	any	jj	70e76772b37f5ef6bab8f896958b9bff9c9ace880b7219f7ca22a31887603dd9	https://github.com/jj-vcs/jj/releases/download/v{V}/jj-v{V}-aarch64-unknown-linux-musl.tar.gz

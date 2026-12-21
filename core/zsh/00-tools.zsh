@@ -836,6 +836,23 @@ _cache_completion ty ty generate-shell-completion zsh
 # from socket activation below stands.
 # CORE_ATUIN_GUARD_VERIFIED_AGAINST=18.23.0
 #
+# ...AND THEN, AT 18.28.0, THE DISCARD PREMISE MOVED. The atuin-guard-verify dispatch against
+# 18.28.0 (2026-12-12) came back `moved` and filed dotgibson/dotfiles-core#1326: with the daemon
+# enabled and its socket unreachable, atuin no longer discards — it WRITES THE ROW LOCALLY and, in
+# plain mode, warns on stderr. So above some release between 18.23.0 (last measured discarding) and
+# 18.28.0 (first measured keeping), the data-loss window this watchdog exists to close is gone, and
+# worse than redundant: its degrade path exports ATUIN_DAEMON__ENABLED=false, which under autostart
+# deletes the only launcher Alpine/macOS have (see that branch). So the guard is now VERSION-GATED —
+# it stands down on an atuin new enough that losing the daemon loses no history. The anchor above is
+# unchanged on purpose: it records the last version the discard premise was measured to HOLD at, and
+# it still does hold there. The line below is the SEPARATE boundary the gate reads — the version at
+# or above which discard was measured GONE. The 18.24–18.27 gap is unmeasured, so the gate is
+# conservative: it keeps the guard active below this boundary and stands down only at/above it,
+# failing toward keeping history. The real source of truth the code compares against is the
+# _CORE_ATUIN_DISCARD_FIXED_AT typeset in the guard; this comment mirrors it for the scout, and the
+# two must carry the same value.
+# CORE_ATUIN_DISCARD_FIXED_AT=18.28.0
+#
 # ONE ANCHOR PER PREMISE. The autostart handling below rests on a DIFFERENT upstream fact,
 # measured by a different mode (`--premise autostart`) and reported under its own issue title,
 # so it gets its own line rather than borrowing this one — otherwise re-measuring either
@@ -1003,6 +1020,33 @@ _core_atuin_daemon_guard() {
   if [[ ${ATUIN_DAEMON__ENABLED:l} != (1|t|true|y|yes|on) ]]; then
     precmd_functions=(${precmd_functions:#_core_atuin_daemon_guard})
     return $_rc
+  fi
+  # VERSION GATE — stand down on an atuin new enough that a lost daemon loses no history.
+  # The discard premise this whole watchdog rests on MOVED at 18.28.0 (#1326, anchor above):
+  # atuin now writes the row locally when the socket is unreachable, so there is no window left
+  # to close — and the degrade path below would export ATUIN_DAEMON__ENABLED=false, which under
+  # autostart deletes the only launcher Alpine/macOS have. So on a new-enough atuin this unhooks
+  # and exports NOTHING, exactly like the opt-out and wedged paths.
+  #
+  # COST: one `atuin --version` fork, ONCE per shell, CACHED in _CORE_ATUIN_VERSION, and only on
+  # the boxes that opted the daemon IN (the opt-out above already unhooked everyone else fork-free,
+  # at the first precmd). atuin exposes its version no cheaper than this — there is no env or file
+  # to read — and version does not change under a running shell, so the fork never repeats. A box
+  # with no atuin on PATH, or a version we cannot parse, FALLS THROUGH to the guard: fail toward
+  # keeping history, the same direction as every other branch here. The boundary is a typeset, not
+  # the comment anchor, so the gate has one source of truth; they must carry the same value.
+  typeset -g _CORE_ATUIN_DISCARD_FIXED_AT=18.28.0
+  if [[ -z ${_CORE_ATUIN_VERSION:-} ]]; then
+    local _at_vline
+    _at_vline="$(atuin --version 2>/dev/null)" && typeset -g _CORE_ATUIN_VERSION=${_at_vline##* }
+  fi
+  if [[ -n ${_CORE_ATUIN_VERSION:-} ]]; then
+    autoload -Uz is-at-least
+    if is-at-least $_CORE_ATUIN_DISCARD_FIXED_AT $_CORE_ATUIN_VERSION; then
+      precmd_functions=(${precmd_functions:#_core_atuin_daemon_guard})
+      typeset -g _CORE_ATUIN_GUARD_STOOD_DOWN=$_CORE_ATUIN_VERSION  # core-doctor reports it
+      return $_rc
+    fi
   fi
   # Read ONCE per probe, beside the interval below, for the same load-order reason: 80 and 99
   # are sourced after this file, so a machine that opts into autostart in its OS layer has not
