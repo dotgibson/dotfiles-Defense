@@ -149,7 +149,7 @@ and a footnote here.** The footnotes below stay hand-written.
 | lazygit          | `lazygit`         | `lazygit`         | `lazygit`                  | `dev-vcs/lazygit`¹²                 | `lazygit`                  | asset²⁸       |
 | zsh              | `zsh`             | `zsh`             | `zsh`²                     | `app-shells/zsh`                    | `zsh`                      | `zsh`         |
 | tmux             | `tmux`            | `tmux`            | `tmux`                     | `app-misc/tmux`                     | `tmux`                     | `tmux`        |
-| starship         | `starship`        | `starship`¹⁸      | `starship`                 | `app-shells/starship`               | `starship`                 | asset²⁸       |
+| starship         | `starship`        | `starship`¹⁸      | `starship`                 | `app-shells/starship`               | `starship` ≥ 1.28.0        | asset²⁸       |
 | atuin²⁰          | `atuin`           | `atuin`¹⁸         | `atuin`                    | `app-shells/atuin`                  | asset²⁸                    | asset²⁸       |
 | mise³⁰           | `mise`            | script³⁰          | script³⁰                   | script³⁰                            | asset²⁸                    | asset²⁸       |
 | direnv³²         | `direnv`          | `direnv`          | `direnv`                   | `app-shells/direnv`¹²               | `direnv`                   | `direnv`      |
@@ -225,7 +225,7 @@ Alpine v3.24/edge version read as fleet-wide.
 
 | Target              | `tree-sitter-cli` | vs ≥ 0.26.1 | verified   |
 | ------------------- | ----------------- | ----------- | ---------- |
-| Homebrew            | 0.27.2            | at or above | 2026-12-07 |
+| Homebrew            | 0.27.3            | at or above | 2026-12-15 |
 | openSUSE Tumbleweed | 0.27.0            | at or above | 2026-09-29 |
 | Gentoo stable       | 0.26.12           | at or above | 2026-09-17 |
 | Fedora Rawhide      | 0.26.11           | at or above | 2026-09-17 |
@@ -239,7 +239,7 @@ Alpine v3.24/edge version read as fleet-wide.
 | Fedora 43           | 0.25.10           | **below**   | 2026-09-17 |
 | Alpine 3.23         | 0.25.10           | **below**   | 2026-09-17 |
 | Alpine 3.22         | 0.25.10           | **below**   | 2026-09-17 |
-| Alpine 3.21         | 0.24.4            | **below**   | 2026-12-07 |
+| Alpine 3.21         | 0.24.4            | **below**   | 2026-12-15 |
 
 <!-- core:porting-matrix:end fleet-versions-tree-sitter-cli -->
 
@@ -618,7 +618,7 @@ Debian/Ubuntu/Kali and Alpine, three of the seven Core-vendoring machines this t
 covers.** The marker is per **machine**, not per row: the systemd row holds a wired Fedora
 and a wired Debian/Ubuntu/Kali alongside three unwired ones. For the other four — Arch,
 openSUSE and Gentoo (sharing that row with Fedora) plus macOS — the cell is the documented
-recipe, not a shipped state, so follow the rollout order below (Fedora first as the template,
+recipe, not a shipped state, so follow the rollout order below (Debian first as the full-upkeep Linux repo,
 Alpine second as the design's real constraint, then the rest) rather than assuming your repo
 already does this.
 
@@ -651,8 +651,8 @@ there shadows its `ATUIN_*` override. Core previously wrote `enabled = false` ex
 which silently made every export in this table a no-op — measured against atuin 18.19.0, the
 client made zero `connect()` calls to the daemon socket with the key present and one with it
 absent. Upstream's defaults are already `false`, so leaving the keys out ships the same OFF
-default while letting the override through. `scripts/test-core.sh` asserts they stay out. Adoption order is Fedora first (the template the
-Linux repos are stamped from), Alpine second (it is the design's real constraint, so proving
+default while letting the override through. `scripts/test-core.sh` asserts they stay out. Adoption order is Debian first (the full-upkeep
+Linux repo; see _Upkeep tiers_ under _Repo status_), Alpine second (it is the design's real constraint, so proving
 it early is worth more than doing it last), then the rest.
 
 Under the **systemd-unit** launcher, `zsh/00-tools.zsh` probes the socket before the first prompt
@@ -1427,23 +1427,23 @@ two of those corrections were.
 
 | Target              | `neovim` | vs ≥ 0.12.0 | verified   |
 | ------------------- | -------- | ----------- | ---------- |
-| Arch                | 0.12.7   | at or above | 2026-12-07 |
-| openSUSE Tumbleweed | 0.12.6   | at or above | 2026-12-07 |
-| Fedora Rawhide      | 0.12.7   | at or above | 2026-12-07 |
-| Fedora 45           | 0.12.6   | at or above | 2026-12-07 |
-| Fedora 44           | 0.12.6   | at or above | 2026-12-07 |
-| Homebrew            | 0.12.7   | at or above | 2026-12-07 |
+| Arch                | 0.13.0   | at or above | 2026-12-15 |
+| openSUSE Tumbleweed | 0.12.7   | at or above | 2026-12-15 |
+| Fedora Rawhide      | 0.13.0   | at or above | 2026-12-15 |
+| Fedora 45           | 0.13.0   | at or above | 2026-12-15 |
+| Fedora 44           | 0.12.7   | at or above | 2026-12-15 |
+| Homebrew            | 0.13.0   | at or above | 2026-12-15 |
 | openSUSE Leap 16.1  | 0.12.4   | at or above | 2026-09-17 |
-| Alpine edge         | 0.12.2   | at or above | 2026-12-07 |
-| Alpine 3.24         | 0.12.2   | at or above | 2026-12-07 |
+| Alpine edge         | 0.12.2   | at or above | 2026-12-15 |
+| Alpine 3.24         | 0.12.2   | at or above | 2026-12-15 |
 | Gentoo stable       | 0.11.7   | **below**   | 2026-09-17 |
-| Alpine 3.23         | 0.11.7   | **below**   | 2026-12-07 |
-| Fedora 43           | 0.11.6   | **below**   | 2026-12-07 |
+| Alpine 3.23         | 0.11.7   | **below**   | 2026-12-15 |
+| Fedora 43           | 0.11.6   | **below**   | 2026-12-15 |
 | openSUSE Leap 16.0  | 0.11.3   | **below**   | 2026-09-17 |
-| Alpine 3.22         | 0.11.1   | **below**   | 2026-12-07 |
-| Debian 13           | 0.10.4   | **below**   | 2026-12-07 |
-| Alpine 3.21         | 0.10.4   | **below**   | 2026-12-07 |
-| Ubuntu 24.04        | 0.9.5    | **below**   | 2026-12-07 |
+| Alpine 3.22         | 0.11.1   | **below**   | 2026-12-15 |
+| Debian 13           | 0.10.4   | **below**   | 2026-12-15 |
+| Alpine 3.21         | 0.10.4   | **below**   | 2026-12-15 |
+| Ubuntu 24.04        | 0.9.5    | **below**   | 2026-12-15 |
 
 <!-- core:porting-matrix:end fleet-versions-neovim -->
 
@@ -1569,22 +1569,22 @@ enforces are now enumerated by one mechanism rather than three prose styles.
 
 | Target              | `jq`  | vs ≥ 1.8.2  | verified   |
 | ------------------- | ----- | ----------- | ---------- |
-| Arch                | 1.8.2 | at or above | 2026-12-07 |
-| Gentoo              | 1.8.2 | at or above | 2026-12-07 |
-| openSUSE Tumbleweed | 1.8.2 | at or above | 2026-12-07 |
+| Arch                | 1.8.2 | at or above | 2026-12-15 |
+| Gentoo              | 1.8.2 | at or above | 2026-12-15 |
+| openSUSE Tumbleweed | 1.8.2 | at or above | 2026-12-15 |
 | openSUSE Leap 16.1  | 1.8.2 | at or above | 2026-09-12 |
-| Homebrew            | 1.8.2 | at or above | 2026-12-07 |
-| Alpine edge         | 1.8.2 | at or above | 2026-12-07 |
-| Alpine 3.24         | 1.8.2 | at or above | 2026-12-07 |
-| Alpine 3.23         | 1.8.2 | at or above | 2026-12-07 |
-| Alpine 3.22         | 1.8.2 | at or above | 2026-12-07 |
-| Fedora Rawhide      | 1.8.2 | at or above | 2026-12-07 |
-| Fedora 45           | 1.8.2 | at or above | 2026-12-07 |
-| Fedora 44           | 1.8.1 | **below**   | 2026-12-07 |
-| Fedora 43           | 1.8.1 | **below**   | 2026-12-07 |
-| Alpine 3.21         | 1.8.2 | at or above | 2026-12-07 |
-| Debian 13           | 1.7.1 | **below**   | 2026-12-07 |
-| Ubuntu 24.04        | 1.7.1 | **below**   | 2026-12-07 |
+| Homebrew            | 1.8.2 | at or above | 2026-12-15 |
+| Alpine edge         | 1.8.2 | at or above | 2026-12-15 |
+| Alpine 3.24         | 1.8.2 | at or above | 2026-12-15 |
+| Alpine 3.23         | 1.8.2 | at or above | 2026-12-15 |
+| Alpine 3.22         | 1.8.2 | at or above | 2026-12-15 |
+| Fedora Rawhide      | 1.8.2 | at or above | 2026-12-15 |
+| Fedora 45           | 1.8.2 | at or above | 2026-12-15 |
+| Fedora 44           | 1.8.1 | **below**   | 2026-12-15 |
+| Fedora 43           | 1.8.1 | **below**   | 2026-12-15 |
+| Alpine 3.21         | 1.8.2 | at or above | 2026-12-15 |
+| Debian 13           | 1.7.1 | **below**   | 2026-12-15 |
+| Ubuntu 24.04        | 1.7.1 | **below**   | 2026-12-15 |
 | openSUSE Leap 16.0  | 1.7.1 | **below**   | 2026-09-12 |
 
 <!-- core:porting-matrix:end fleet-versions -->
@@ -1690,23 +1690,23 @@ here so that watch has a table to read rather than a guess.
 
 | Target              | `eza`   | vs ≥ 0.23.5 | verified   |
 | ------------------- | ------- | ----------- | ---------- |
-| Arch                | 0.23.5  | at or above | 2026-12-07 |
-| openSUSE Tumbleweed | 0.23.5  | at or above | 2026-12-07 |
-| Fedora Rawhide      | 0.23.5  | at or above | 2026-12-07 |
-| Fedora 45           | 0.23.5  | at or above | 2026-12-07 |
-| Fedora 44           | 0.23.5  | at or above | 2026-12-07 |
-| Fedora 43           | 0.23.5  | at or above | 2026-12-07 |
-| Homebrew            | 0.23.5  | at or above | 2026-12-07 |
-| Alpine edge         | 0.23.5  | at or above | 2026-12-07 |
-| Alpine 3.24         | 0.23.4  | **below**   | 2026-12-07 |
-| Alpine 3.23         | 0.23.4  | **below**   | 2026-12-07 |
+| Arch                | 0.23.5  | at or above | 2026-12-15 |
+| openSUSE Tumbleweed | 0.23.5  | at or above | 2026-12-15 |
+| Fedora Rawhide      | 0.23.5  | at or above | 2026-12-15 |
+| Fedora 45           | 0.23.5  | at or above | 2026-12-15 |
+| Fedora 44           | 0.23.5  | at or above | 2026-12-15 |
+| Fedora 43           | 0.23.5  | at or above | 2026-12-15 |
+| Homebrew            | 0.23.5  | at or above | 2026-12-15 |
+| Alpine edge         | 0.23.5  | at or above | 2026-12-15 |
+| Alpine 3.24         | 0.23.4  | **below**   | 2026-12-15 |
+| Alpine 3.23         | 0.23.4  | **below**   | 2026-12-15 |
 | Gentoo stable       | 0.23.4  | **below**   | 2026-09-24 |
-| Alpine 3.22         | 0.21.3  | **below**   | 2026-12-07 |
-| Debian 13           | 0.21.0  | **below**   | 2026-12-07 |
-| Alpine 3.21         | 0.20.12 | **below**   | 2026-12-07 |
+| Alpine 3.22         | 0.21.3  | **below**   | 2026-12-15 |
+| Debian 13           | 0.21.0  | **below**   | 2026-12-15 |
+| Alpine 3.21         | 0.20.12 | **below**   | 2026-12-15 |
 | openSUSE Leap 16.1  | 0.20.4  | **below**   | 2026-09-24 |
 | openSUSE Leap 16.0  | 0.20.4  | **below**   | 2026-09-24 |
-| Ubuntu 24.04        | 0.18.2  | **below**   | 2026-12-07 |
+| Ubuntu 24.04        | 0.18.2  | **below**   | 2026-12-15 |
 
 <!-- core:porting-matrix:end fleet-versions-eza -->
 
@@ -1829,6 +1829,14 @@ are not**, because they are keyed to an Ubuntu series and would break the Debian
   (`scripts/os-repos.txt`) plus `core` itself; `Windows` vendors no `core/` and is
   tracked separately.
 - **Stamp-pending (this doc):** none — all five template stamps are complete.
+- **Upkeep tiers** (decided 2026-12-15). **Full upkeep:** `MacBook`, `Debian` and the
+  two role repos (plus `Windows`, outside this matrix). New tools and features land
+  there first, and their Core sync PRs are merged by hand, canary first. **Community-
+  maintained:** `Arch`, `Fedora`, `NixOS`, `Alpine`, `Gentoo`, `openSUSE` — marked
+  `# community` in `scripts/os-repos.txt`. They still get every Core release, as a sync
+  PR that auto-merges once its checks pass, but a new tool reaching them is best-effort.
+  `Fedora` stays the scaffold `scripts/new-os-repo.sh` stamps from; it is no longer the
+  first repo a Linux-side change is adopted in — `Debian` is.
 - `Offense` (offensive role layer on `dotfiles-Debian`), `MacBook` (Homebrew) and `NixOS`
   (declarative, no `install/packages.txt`) are their own lineages, built directly rather
   than stamped from Fedora. `Windows` is tracked separately from this matrix.

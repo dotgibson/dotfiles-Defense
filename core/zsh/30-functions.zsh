@@ -1329,6 +1329,10 @@ _core_doctor_json() {
   # The wedged pid, or 0. A NUMBER rather than a boolean because the pid is the actionable part
   # — "wedged" tells you to go looking, the pid tells you what to kill.
   print -rn -- ",\"wedged_pid\":${_CORE_ATUIN_DAEMON_WEDGED:-0}"
+  # The atuin version the guard stood down at (discard fix ≥ 18.28.0, #1326), or empty when the
+  # guard is active. A STRING, not a boolean — the version is the actionable part, same reasoning
+  # as wedged_pid above.
+  print -rn -- ",\"guard_stood_down\":\"${_CORE_ATUIN_GUARD_STOOD_DOWN:-}\""
   # The host's relink stamp against core.lock (#1154) — a NEW key, so no published shape
   # widens. `status` is the token set of _core_relink_state (current/pending/unknown/other/
   # na); a release gate asks each box `jq -e '.relink.status == "current"'`. The stamp's own
@@ -1622,6 +1626,11 @@ _core_doctor_render() {
       # the flag because it is the whole remedy: killing it is what lets autostart work again.
       elif [[ $w == atuin && -n ${_CORE_ATUIN_DAEMON_WEDGED:-} ]]; then
         wline+=" ${d}(daemon WEDGED at pid ${_CORE_ATUIN_DAEMON_WEDGED} — alive, not serving; kill it)${r}"
+      # A FOURTH state: the guard stood itself down because atuin is new enough (≥ the discard
+      # fix, 18.28.0) to write history locally when the daemon is gone. Not a fault — the
+      # watchdog is simply no longer needed, so it unhooked and left the daemon setting alone.
+      elif [[ $w == atuin && -n ${_CORE_ATUIN_GUARD_STOOD_DOWN:-} ]]; then
+        wline+=" ${d}(daemon guard stood down — atuin ${_CORE_ATUIN_GUARD_STOOD_DOWN} saves history locally)${r}"
       fi
     else wline+="  ${d}○ ${w} (idle)${r}"; fi
   done

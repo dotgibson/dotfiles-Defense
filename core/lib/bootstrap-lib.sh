@@ -1621,6 +1621,136 @@ blib_failures_report() {
   return 1
 }
 
+# ── pinned tool downloads ─────────────────────────────────────────────────────
+# blib_install_tool_assets [name…] — install Core's HAVE_*-probed tools that the distro
+# does not package, from the pinned, SHA-256-verified release assets in
+# lib/tool-assets.tsv. No arguments means every tool in the table.
+#
+# The package manager wins: a tool whose first binary is already on PATH is skipped, so
+# calling this AFTER the OS repo's own package install only fills the gaps. Each binary
+# lands in ~/.local/bin. Linux only (macOS has its Brewfile).
+#
+# Best-effort, like every extra in a bootstrap: a download failure, an unknown arch or a
+# checksum mismatch is recorded with blib_note_fail and the run carries on. A checksum
+# mismatch never installs anything. Honours BLIB_DRY (prints the plan, downloads nothing)
+# and DOTFILES_TOOL_ASSETS=0 (skip entirely). BLIB_TOOL_ASSETS overrides the table path,
+# which is how the behavioural suite feeds it a local fixture.
+_BLIB_TOOL_ASSETS_DEFAULT="$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd)/tool-assets.tsv"
+
+# _blib_is_musl — true on a musl libc box (Alpine), where a glibc-linked asset cannot start.
+_blib_is_musl() {
+  local f
+  for f in /lib/ld-musl-*.so.1; do [[ -e "$f" ]] && return 0; done
+  return 1
+}
+
+# _blib_tool_asset_install <name> <version> <bins> <sha256> <url> — one row: fetch,
+# verify, unpack, and copy each named binary into ~/.local/bin.
+_blib_tool_asset_install() {
+  local name="$1" ver="$2" bins="$3" want="$4" url="$5" tmp got b found rc=0
+  url="${url//\{V\}/$ver}"
+  if _blib_dry; then
+    blib_say "(dry run) would install $name $ver (${bins//,/ }) from $url"
+    return 0
+  fi
+  if [[ ! "$want" =~ ^[0-9a-f]{64}$ ]]; then
+    blib_note_fail "$name: no valid SHA-256 in tool-assets.tsv — skipped"
+    return 0
+  fi
+  tmp="$(mktemp -d)" || return 0
+  blib_say "$name $ver (pinned download, sha256-checked)"
+  curl -fsSL --retry 3 --retry-delay 2 -o "$tmp/asset" "$url" || rc=$?
+  if ((rc != 0)); then
+    blib_note_fail "$name: download failed (curl exit $rc) — $url"
+    rm -rf "$tmp"
+    return 0
+  fi
+  if command -v sha256sum >/dev/null 2>&1; then
+    got="$(sha256sum "$tmp/asset" | cut -d' ' -f1)"
+  else
+    got="$(shasum -a 256 "$tmp/asset" | cut -d' ' -f1)"
+  fi
+  if [[ "$got" != "$want" ]]; then
+    blib_note_fail "$name: SHA-256 mismatch (expected $want, got $got) — refused to install"
+    rm -rf "$tmp"
+    return 0
+  fi
+  mkdir -p "$tmp/x"
+  case "$url" in
+  *.zip)
+    if ! command -v unzip >/dev/null 2>&1; then
+      blib_note_fail "$name: the asset is a .zip and unzip is not installed — skipped"
+      rm -rf "$tmp"
+      return 0
+    fi
+    unzip -qo "$tmp/asset" -d "$tmp/x" >/dev/null 2>&1 || rc=$?
+    ;;
+  *) tar -xf "$tmp/asset" -C "$tmp/x" >/dev/null 2>&1 || rc=$? ;; # gz and xz alike
+  esac
+  if ((rc != 0)); then
+    blib_note_fail "$name: could not unpack $url — skipped"
+    rm -rf "$tmp"
+    return 0
+  fi
+  mkdir -p "$HOME/.local/bin"
+  local IFS=,
+  for b in $bins; do
+    # Archives nest the binary at different depths, so find it by name. No -perm
+    # filter: zips do not always keep the exec bit, and install -m 0755 sets it anyway.
+    found="$(find "$tmp/x" -type f -name "$b" -print 2>/dev/null | head -n 1)"
+    if [[ -z "$found" ]]; then
+      blib_note_fail "$name: no '$b' inside the asset — skipped"
+      continue
+    fi
+    install -m 0755 "$found" "$HOME/.local/bin/$b"
+    blib_ok "$b → ~/.local/bin/$b"
+  done
+  rm -rf "$tmp"
+  return 0
+}
+
+blib_install_tool_assets() {
+  [[ "${DOTFILES_TOOL_ASSETS:-1}" == 0 ]] && return 0
+  [[ "$(uname -s)" == Linux ]] || return 0
+  local table="${BLIB_TOOL_ASSETS:-$_BLIB_TOOL_ASSETS_DEFAULT}"
+  if [[ ! -r "$table" ]]; then
+    blib_note_fail "tool-assets table not found: $table"
+    return 0
+  fi
+  local arch musl=0 want=" $* " seen=" " name ver row_arch libc bins sha url first
+  arch="$(uname -m)"
+  [[ "$arch" == arm64 ]] && arch=aarch64
+  _blib_is_musl && musl=1
+  # A previous run's ~/.local/bin may not be on PATH yet in a fresh bootstrap shell; add
+  # it first so the presence probe below sees what this helper installed last time.
+  blib_user_bindirs_on_path
+  # Read through a file descriptor other than stdin, so a curl or unzip inside the loop
+  # cannot swallow the rest of the table.
+  while IFS=$'\t' read -r name ver row_arch libc bins sha url <&3; do
+    case "$name" in '' | '#'*) continue ;; esac
+    [[ $# -eq 0 || "$want" == *" $name "* ]] || continue
+    [[ "$row_arch" == "$arch" ]] || continue
+    seen="$seen$name "
+    first="${bins%%,*}"
+    if command -v "$first" >/dev/null 2>&1; then
+      blib_ok "$name already present — skipping"
+      continue
+    fi
+    if [[ "$libc" == gnu ]] && ((musl)); then
+      blib_note_fail "$name: only a glibc build is pinned for $arch, and this box is musl — install it by hand"
+      continue
+    fi
+    _blib_tool_asset_install "$name" "$ver" "$bins" "$sha" "$url"
+  done 3<"$table"
+  # A name the caller asked for that has no row for this arch is worth a line, not silence.
+  local n
+  for n in "$@"; do
+    [[ "$seen" == *" $n "* ]] || blib_note_fail "$n: no pinned download for $arch in tool-assets.tsv"
+  done
+  blib_user_bindirs_on_path
+  return 0
+}
+
 # ── make zsh the default login shell ──────────────────────────────────────────
 # blib_set_login_shell — set zsh as the user's LOGIN shell (a fresh WSL/login session
 # starts the login shell, not `exec zsh`). Idempotent: acts only if it isn't already

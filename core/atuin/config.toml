@@ -218,12 +218,18 @@ update_check = false
 #   Windows         — out of scope; dotfiles-Windows vendors no core/.
 #
 # Safety net: zsh/00-tools.zsh probes the socket before the first prompt AND, throttled to at
-# most one connect a minute, for the life of the shell — because with the daemon enabled and
-# the socket absent or stale atuin does not fail, it DISCARDS. The first failed connect forces
-# the daemon OFF for that shell, permanently, so atuin writes SQLite directly; a daemon that
-# dies mid-session also prints one warning, since that shell's history plumbing changed under
-# a session still open (dotgibson/dotfiles-core#366). CORE_ATUIN_PROBE_INTERVAL tunes the
-# window.
+# most one connect a minute, for the life of the shell — because on atuin OLDER than 18.28.0,
+# with the daemon enabled and the socket absent or stale, atuin does not fail, it DISCARDS. The
+# first failed connect forces the daemon OFF for that shell, permanently, so atuin writes SQLite
+# directly; a daemon that dies mid-session also prints one warning, since that shell's history
+# plumbing changed under a session still open (dotgibson/dotfiles-core#366).
+# CORE_ATUIN_PROBE_INTERVAL tunes the window.
+#
+# VERSION-GATED: that discard behaviour was measured GONE at 18.28.0 (dotgibson/dotfiles-core#1326)
+# — atuin now writes the row locally when the daemon is unreachable — so on an atuin at or above
+# the fix the guard stands itself down (it would otherwise force the daemon off for nothing, and
+# under autostart that deletes the launcher). `core-doctor` shows "daemon guard stood down" with
+# the version. The boundary lives in zsh/00-tools.zsh (_CORE_ATUIN_DISCARD_FIXED_AT).
 #
 # UNDER AUTOSTART — the Alpine/macOS row above — the net is a DIFFERENT one, because turning
 # the daemon off there would delete the very launcher those two machines depend on. The guard

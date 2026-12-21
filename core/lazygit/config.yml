@@ -8,9 +8,6 @@
 # ──────────────────────────────────────────────────────────────────────────────
 gui:
   nerdFontsVersion: "3"
-  branchColors:
-    'main': red
-    'master': red
   theme:
     # core:theme:gen lazygit-theme
     activeBorderColor:
@@ -38,3 +35,12 @@ gui:
     defaultFgColor:
       - "#c0caf5"
     # core:theme:end lazygit-theme
+    # Branch colours live HERE, under gui.theme, and in exactly the form lazygit writes
+    # them. lazygit >= 0.66 migrates any older spelling (gui.branchColors, then
+    # gui.branchColorPatterns) and WRITES THE FILE BACK — and this file is a symlink into
+    # the vendored core/, so that first launch read as TAMPERED and stalled the next sync.
+    # Keep every key in its current, un-migratable form; lazygit < 0.66 ignores this one
+    # (no red main/master there, nothing else lost).
+    branchColorPatterns:
+      '^main(/|$)': red
+      '^master(/|$)': red
