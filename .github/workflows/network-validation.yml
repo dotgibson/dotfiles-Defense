@@ -38,7 +38,7 @@ jobs:
     name: zeek detections fire on synthetic PCAPs
     runs-on: ubuntu-latest
     container:
-      image: zeek/zeek:lts@sha256:524cb0ce29f26a6a954fb9c357a8f92b95812476d8240f0ece26617ace249dd0
+      image: zeek/zeek:lts@sha256:3e411089767bdcb3c5e6c07c1326d8bbad95a7a5515c7fc345ca48373ca66366
     steps:
       # The engine image is minimal; git is needed for checkout, python+scapy for fixtures.
       # This step runs before checkout on purpose — it only needs the container, not the repo.
