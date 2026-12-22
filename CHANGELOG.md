@@ -24,6 +24,11 @@ under `[Unreleased]` from here.
 
 ### Fixed
 
+- **`renovate.json` holds `pysigma-backend-elasticsearch` below 2.2.0, the fourth package in
+  the pySigma-1 hold (#386).** 2.2.0 is the backend's pySigma-2 release (`pysigma>=2.2.0`), so
+  Renovate's grouped bump to 2.3.0 contradicted the pinned `pysigma==1.5.1` and the sigma gate
+  stopped at `pip install`. The pin stays at 2.1.1. `pysigma-backend-kusto` is now the only
+  package without a pySigma-2 release, and the hold says so.
 - **The potato runbook and the 4688 rule description now match the SID-keyed rule from #338;
   #246 stays open.** `potato_seimpersonate_4688.yml` was re-keyed from `SubjectUserName|contains:
   'APPPOOL'` onto SIDs (`S-1-5-82-`, `S-1-5-19`/`S-1-5-20`, `SubjectDomainName: 'IIS APPPOOL'`) and
