@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# linux-desktop/i3/spice-agent — start the per-session SPICE agent, when there is a SPICE channel.
+#
+# Desktops like Xfce start spice-vdagent from /etc/xdg/autostart; i3 does not read that
+# directory, so without this the agent never runs and the SPICE console loses clipboard
+# sharing and resize-to-window, which is what full screen depends on.
+#
+# The session agent talks to the system daemon (spice-vdagentd, enabled by
+# `./bootstrap.sh --desktop`), which can still be starting when i3 runs this: retry a few
+# times instead of giving up on the first refusal. Over RDP there is no SPICE channel and
+# this does nothing.
+set -u
+[[ -e /dev/virtio-ports/com.redhat.spice.0 ]] || exit 0
+command -v spice-vdagent >/dev/null 2>&1 || exit 0
+pgrep -u "$(id -u)" -x spice-vdagent >/dev/null 2>&1 && exit 0
+for _ in 1 2 3 4 5; do
+  spice-vdagent && sleep 1 && pgrep -u "$(id -u)" -x spice-vdagent >/dev/null 2>&1 && exit 0
+  sleep 2
+done
+exit 1

@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# linux-desktop/i3/term [--dropdown] — open the session's terminal.
+#   GL session (SPICE + VirGL) and Ghostty installed → Ghostty, the Mac's terminal
+#   otherwise (xrdp, or no Ghostty)                  → Alacritty, same look
+# --dropdown starts the alt-space scratchpad terminal; i3 matches its class.
+here="$(dirname "$(readlink -f "$0")")"
+# Desktop terminals share their own tmux session, `desktop`, not the `main` one an ssh
+# login attaches to, so the two never mirror each other. The OS layer's auto-attach reads
+# DOTFILES_TMUX_SESSION; DEBIAN_TMUX_SESSION is the older name dotfiles-Debian used first.
+export DOTFILES_TMUX_SESSION="${DOTFILES_TMUX_SESSION:-desktop}"
+export DEBIAN_TMUX_SESSION="${DEBIAN_TMUX_SESSION:-$DOTFILES_TMUX_SESSION}"
+if [[ "$("$here/gl-mode")" == gl ]] && command -v ghostty >/dev/null 2>&1; then
+  if [[ "${1:-}" == --dropdown ]]; then
+    exec ghostty --class=com.dotgibson.dropdown
+  fi
+  exec ghostty
+fi
+if [[ "${1:-}" == --dropdown ]]; then
+  exec alacritty --class dropdown
+fi
+exec alacritty

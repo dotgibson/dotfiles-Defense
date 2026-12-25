@@ -1,0 +1,125 @@
+# linux-desktop/i3/config — the Linux desktop's tiling WM, linked to ~/.config/i3/config.
+#
+# The Linux twin of dotfiles-MacBook/aerospace/aerospace.toml and
+# dotfiles-Windows' GlazeWM config: same Alt-key vocabulary, same 5 workspaces, same
+# gaps, and the JankyBorders ring (accent blue focused / comment grey not) drawn
+# by i3 itself. Rounded corners and transparency come from picom, the bar from polybar.
+#
+# Built for a Proxmox VM reached two ways: SPICE with VirGL (real GL: blur, Ghostty) or
+# xrdp (no GL: xrender, Alacritty). i3/gl-mode tells them apart at session start.
+
+set $mod Mod1
+
+# colours: generated from theme/palette.toml (make gen-theme), never typed here
+# core:theme:gen desktop-i3-colors
+set $tn_bg       #24283b
+set $tn_bg_dark  #1f2335
+set $tn_fg       #c0caf5
+set $tn_fg_dark  #a9b1d6
+set $tn_blue     #7aa2f7
+set $tn_magenta  #bb9af7
+set $tn_red      #f7768e
+set $tn_comment  #565f89
+# core:theme:end desktop-i3-colors
+
+font pango:CaskaydiaCove Nerd Font 11
+floating_modifier $mod
+
+# ── look: borders + gaps (aerospace [gaps] + JankyBorders, as measured) ───────
+# Measured on the Mac at 2x: the ring is 3pt wide, its outer edge sits 1pt in from the
+# screen side and 45pt down, and neighbouring rings all but touch. JankyBorders draws
+# OUTSIDE the window and i3 draws inside it, so these are the numbers that put the
+# ring in the same place, not aerospace's own (4 / 4 / 48). i3/display-setup rescales
+# them for the DPI knob.
+default_border pixel 3
+default_floating_border pixel 3
+hide_edge_borders none
+# Force the ring on every window. Since 4.22 i3 honours _MOTIF_WM_HINTS, so an app that
+# asks for no decorations (alacritty.toml's decorations = "None") would otherwise lose
+# its border along with its title bar.
+for_window [class=".*"] border pixel 3
+gaps inner 2
+gaps outer -1
+# the bar islands float 8px down and stand 28px tall; the ring's top edge goes 9px
+# below them (inner + top = 45), where the Mac's sits under sketchybar
+gaps top 43
+
+#                       border   bg       text     indicator child_border
+client.focused          $tn_blue    $tn_blue    $tn_bg      $tn_blue    $tn_blue
+client.focused_inactive $tn_comment $tn_comment $tn_fg      $tn_comment $tn_comment
+client.unfocused        $tn_comment $tn_bg      $tn_fg_dark $tn_comment $tn_comment
+client.urgent           $tn_red     $tn_red     $tn_bg      $tn_red     $tn_red
+client.background       $tn_bg
+
+# ── focus / move (aerospace alt-hjkl / alt-shift-hjkl) ────────────────────────
+bindsym $mod+h focus left
+bindsym $mod+j focus down
+bindsym $mod+k focus up
+bindsym $mod+l focus right
+bindsym $mod+Shift+h move left
+bindsym $mod+Shift+j move down
+bindsym $mod+Shift+k move up
+bindsym $mod+Shift+l move right
+
+# ── resize (aerospace alt-u/p/o/i, 50px steps) ────────────────────────────────
+bindsym $mod+u resize shrink width 50 px
+bindsym $mod+p resize grow width 50 px
+bindsym $mod+o resize grow height 50 px
+bindsym $mod+i resize shrink height 50 px
+
+# ── layout ────────────────────────────────────────────────────────────────────
+bindsym $mod+v layout toggle split
+bindsym $mod+f fullscreen toggle
+bindsym $mod+Shift+space floating toggle
+bindsym $mod+Shift+q kill
+
+# ── workspaces 1-5 (aerospace persistent-workspaces) ──────────────────────────
+bindsym $mod+1 workspace number 1
+bindsym $mod+2 workspace number 2
+bindsym $mod+3 workspace number 3
+bindsym $mod+4 workspace number 4
+bindsym $mod+5 workspace number 5
+bindsym $mod+Shift+1 move container to workspace number 1; workspace number 1
+bindsym $mod+Shift+2 move container to workspace number 2; workspace number 2
+bindsym $mod+Shift+3 move container to workspace number 3; workspace number 3
+bindsym $mod+Shift+4 move container to workspace number 4; workspace number 4
+bindsym $mod+Shift+5 move container to workspace number 5; workspace number 5
+bindsym $mod+a workspace prev
+bindsym $mod+s workspace next
+bindsym $mod+d workspace back_and_forth
+
+# ── launch ────────────────────────────────────────────────────────────────────
+# alt-enter: a terminal — Ghostty when the session has GL, Alacritty when not (i3/term)
+bindsym $mod+Return exec ~/.config/i3/term
+# alt-space: the drop-down terminal — the twin of Ghostty's toggle_quick_terminal
+bindsym $mod+space [class="^(dropdown|com\.dotgibson\.dropdown)$"] scratchpad show
+for_window [class="^(dropdown|com\.dotgibson\.dropdown)$"] floating enable, resize set 100 ppt 45 ppt, move position 0 px 44 px, move scratchpad
+exec --no-startup-id ~/.config/i3/term --dropdown
+# alt-/: app launcher (Raycast's place on the Mac)
+bindsym $mod+slash exec --no-startup-id rofi -show drun
+
+# ── modes ─────────────────────────────────────────────────────────────────────
+mode "resize" {
+  bindsym h resize shrink width 50 px
+  bindsym l resize grow width 50 px
+  bindsym k resize grow height 50 px
+  bindsym j resize shrink height 50 px
+  bindsym Return mode "default"
+  bindsym Escape mode "default"
+}
+bindsym $mod+r mode "resize"
+bindsym $mod+Shift+r restart
+
+# ── session ───────────────────────────────────────────────────────────────────
+# lock-on-request: the bar's lock item calls `loginctl lock-session`, which xss-lock answers
+exec --no-startup-id xss-lock --transfer-sleep-lock -- i3lock --nofork -c '$tn_bg_dark'
+# SPICE: clipboard sharing + resize-to-window (i3 skips /etc/xdg/autostart, so start it here)
+exec --no-startup-id ~/.config/i3/spice-agent
+# the distro's own top panel (xfce4-panel, where installed), shown when the pointer touches
+# the top edge: the macOS menu bar over sketchybar
+exec --no-startup-id ~/.config/i3/host-panel
+exec_always --no-startup-id ~/.config/picom/start.sh
+# DPI, gaps, root fill and the bar, sized to the current screen; screen-watch reruns it
+# whenever the screen changes size (SPICE full screen, RDP reconnect)
+exec_always --no-startup-id ~/.config/i3/display-setup
+exec --no-startup-id ~/.config/i3/screen-watch

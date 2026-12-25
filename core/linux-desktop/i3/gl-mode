@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# linux-desktop/i3/gl-mode — print `gl` or `soft`: does THIS X session have real OpenGL?
+#
+# The same VM is reached two ways, and they differ in exactly this:
+#   SPICE console + VirGL (Proxmox display `virtio-gl`) → Mesa's virgl driver: real GL
+#   xrdp                                                → no GL; Mesa falls back to llvmpipe
+# picom (glx + blur vs xrender) and the terminal (Ghostty vs Alacritty) ask this once
+# per session start, so one set of configs serves both.
+#
+# Override with DOTFILES_DESKTOP_GL=1 (force gl) or =0 (force soft).
+case "${DOTFILES_DESKTOP_GL:-}" in
+1) echo gl; exit 0 ;;
+0) echo soft; exit 0 ;;
+esac
+command -v glxinfo >/dev/null 2>&1 || { echo soft; exit 0; }
+renderer="$(glxinfo -B 2>/dev/null | sed -n 's/^ *OpenGL renderer string: *//p')"
+case "$renderer" in
+"" | *llvmpipe* | *softpipe* | *swrast* | *[Ss]oftware*) echo soft ;;
+*) echo gl ;;
+esac

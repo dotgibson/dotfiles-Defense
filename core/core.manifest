@@ -105,6 +105,12 @@ lib/ux.sh
 #    lane moving to dotfiles-Debian's only:kali tier; dotfiles-Defense followed in
 #    dotgibson/dotfiles-core#976, retiring its own wire_defense_stage. ──────────
 lib/bootstrap-lib.sh
+# ── the opt-in Linux desktop: i3 + polybar + picom + Alacritty over RDP, linked only by
+#    `./bootstrap.sh --desktop` in an OS repo that declares bootstrap_desktop(). The lib is
+#    sourced by blib_main on that flag alone. Listed as a directory, like nvim/: each of its
+#    subdirectories is linked whole, so a new file needs no relink. ─────────────────────
+lib/desktop-lib.sh
+linux-desktop/
 # ── pinned, SHA-256-checked downloads for the HAVE_*-probed Core tools a distro does not
 #    package (yazi, viddy, ouch, jnv, ast-grep, hyperfine, watchexec, jj). Read by
 #    blib_install_tool_assets; refresh with scripts/update-tool-assets.sh. ─────────────
