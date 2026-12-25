@@ -1,0 +1,37 @@
+# linux-desktop/ghostty/config — Ghostty on the Linux desktop, linked to ~/.config/ghostty/config.
+# A port of dotfiles-MacBook/ghostty/config. i3/term opens Ghostty only in a GL session
+# (SPICE + VirGL); over xrdp it opens Alacritty with the same look.
+#
+# Dropped from the Mac file, with the reason:
+#   macos-*              macOS only
+#   background-blur      Ghostty blurs only under KDE on Linux; picom-gl.conf blurs here
+#   custom-shader        space.glsl animates every frame — too much for a shared iGPU
+#                        through VirGL. Copy it from dotfiles-MacBook to try it.
+#   toggle_quick_terminal / quick-terminal-*  Wayland-only on Linux; i3's alt-space
+#                        scratchpad is the drop-down terminal instead
+#   cmd+shift+p          no Cmd key; Ghostty's default ctrl+shift+p is the palette
+theme = TokyoNight Storm
+background-opacity = 0.75
+
+font-family = JetBrainsMono Nerd Font
+font-size = 12
+font-thicken = true
+font-feature = calt
+font-feature = liga
+
+cursor-style = bar
+cursor-style-blink = true
+mouse-hide-while-typing = true
+
+window-decoration = false
+window-save-state = always
+confirm-close-surface = false
+window-padding-x = 12
+window-padding-y = 12
+window-padding-balance = true
+unfocused-split-opacity = 0.85
+
+shell-integration-features = sudo
+
+keybind = ctrl+enter=text:\x1b[13;5u
+keybind = shift+enter=text:\x1b[13;2u

@@ -5,10 +5,42 @@ wholesale, `scripts/release.sh` runs that generator on every release, and
 `scripts/audit-core.sh` §9e fails when this file is not byte-identical to a fresh
 render. To fix a conflict or a stray edit, re-run the generator — never patch it.
 
-The last 8 released sections of `CHANGELOG.md` (v7.21.0 … v7.16.0), vendored into every OS repo's
+The last 8 released sections of `CHANGELOG.md` (v7.22.1 … v7.18.0), vendored into every OS repo's
 `core/` by `core.vendor` so `core whatsnew` can answer offline. The full changelog is
 repo-meta and stays upstream:
 [dotgibson/dotfiles-core/CHANGELOG.md](https://github.com/dotgibson/dotfiles-core/blob/main/CHANGELOG.md).
+
+## [v7.22.1] - 2026-12-25
+
+### Changed
+
+- **The Linux desktop looks like the Mac's** (`linux-desktop/`, `lib/desktop-lib.sh`). The
+  terminal font is now JetBrainsMono Nerd Font at the Mac's letter and line size. The configs
+  had copied `CaskaydiaCove Nerd Font` from the Mac's Ghostty config, but the Mac never showed
+  it: the name was in single quotes, which Ghostty keeps as part of the name, so it fell back
+  to its built-in JetBrains Mono. `--desktop` installs both families (pinned,
+  SHA-256-checked); the bar keeps CaskaydiaCove, as sketchybar does. Alacritty is as
+  see-through as Ghostty (0.75), the focused window's right edge is blue instead of purple, and
+  the bar's logo and workspace numbers are spaced as on the Mac.
+
+## [v7.22.0] - 2026-12-25
+
+### Added
+
+- **The Linux desktop is Core's, so every distro can have it** (`linux-desktop/`,
+  `lib/desktop-lib.sh`, `blib_main` in `lib/bootstrap-lib.sh`). i3, the three-island polybar,
+  picom and Alacritty over RDP were built for Kali in dotfiles-Debian; the configs move here,
+  with the bar's logo and the wallpaper picked per distro and the colours generated from
+  `theme/palette.toml`. An OS repo turns it on by declaring `bootstrap_desktop()`, which
+  installs its own package names: `./bootstrap.sh --desktop` then also installs the
+  CaskaydiaCove Nerd Font (pinned, SHA-256-checked), enables xrdp on systemd or OpenRC, makes
+  an RDP login open i3 where the distro's xrdp would not, opens 3389 in firewalld, and links
+  the configs. For a distro that packages no xrdp (Arch, Gentoo), `blib_build_xrdp` builds it
+  and its Xorg driver from pinned commits. It makes the TLS certificate a package left out, and
+  reports an xrdp that has no X server to start. A distro that ships no wallpaper gets one
+  drawn from the palette, and one whose Xfce panel has no layout of its own gets a single menu
+  bar, shown when the pointer touches the top edge. Without the hook the flag is unknown, exactly
+  as before, and a headless box is untouched.
 
 ## [v7.21.0] - 2026-12-21
 
@@ -241,131 +273,3 @@ repo-meta and stays upstream:
   git history keeps them. The suite's check that the three prototypes still validate goes
   with them, since their real successors are linted in their own repos, and
   `modern-baseline.yml` rule 8's runner-job count drops from 59 to 52.
-
-## [v7.17.0] - 2026-12-03
-
-### Added
-
-- **`modern-baseline.yml` rule 11: an explicit `cache-mode: write` or `write-only` is banned.**
-  GitHub's cache-mode setting (GA 2026-09-10) defaults low-trust triggers to `read`, and a
-  reusable workflow may request `write` even when its caller's trigger defaults to `read` —
-  the fleet's shape exactly, since the OS repos call Core's `*-call.yml` at a moving `@vN`
-  tag, so one line in a callee could widen cache access for every caller. `write` is a no-op
-  on a trusted trigger and a widening on a low-trust one, `write-only` still saves, so neither
-  has a use; `read`/`none` still narrow. `check-modern.sh` reads the value the way rules 5b
-  and 9 do (anchored to the key, value bare or quoted, a trailing comment tolerated) and
-  also takes the key itself quoted (`"cache-mode": write` is the same declaration to the
-  runner — a review catch), workflows only, and it never requires the key, so the pinned
-  actionlint — which does not know `cache-mode` yet — is untouched. Free on arrival: 0
-  occurrences in the fleet (#1253).
-
-### Fixed
-
-- **A self-PR bot that cannot mint the fleet App token now fails instead of quietly
-  opening a PR that never runs CI.** `freshness.yml`'s two PR-opening jobs fall back to
-  `GITHUB_TOKEN` when the mint is skipped or fails, and GitHub starts no workflow for a PR
-  that token opens — so the run stayed green while the PR sat `BLOCKED` waiting on required
-  contexts that would never arrive (dotgibson/dotfiles-Windows#265, dotgibson/dotfiles-nvim#16).
-  Each job now ends with a step that reds the run when no token was minted, after the PR
-  step, so the PR still opens and `notify-failure` files the red run as an issue. It says
-  which half was missing: the org secret or variable not shared with the repo, or the App
-  not installed on it. `dotfiles-nvim` is registered as the fourth `EXTRA_REPOS` self-PR
-  install in `scripts/fleet-app-scope.sh` and `GITHUB-APP-AUTH.md` — its `freshness.yml`
-  has minted since #1123 and was never on the list — and the doc records the registration
-  no register here can see: `FLEET_APP_PRIVATE_KEY` must be shared with every self-PR repo.
-
-- **Tools installed with `mise use -g` are wired on a fresh shell.** Band-00 detection ran
-  before `mise activate` put a mise tool's install dir on PATH, so every one came up with no
-  `HAVE_*` flag, alias or init, and core-doctor's "not wired" block could only name per-tool,
-  per-version dirs that `mise activate` rewrites on each `cd` — a fix that did not exist. The
-  shims dir (`${MISE_DATA_DIR:-${XDG_DATA_HOME:-~/.local/share}/mise}/shims`) is the one fixed
-  path mise keeps, one entry per installed tool, so it joins the bindir list in
-  `zsh/00-tools.zsh` and its mirror `blib_user_bindirs_on_path` — first in the list, hence
-  LAST in PATH order: `mise activate` still puts the real install dirs ahead of it, so which
-  binary runs is unchanged. One more `-d` stat, no fork. A test pins the flag and the order.
-  A shim is not the binary, though (a review catch): mise does not rewrite it when the tool
-  it fronts is upgraded, so `_cache_eval` and `_cache_completion` keyed on its mtime would
-  have served a stale init — or a negative cache — forever. Behind a shim they now key on
-  `<mise data>/installs/<tool>`, whose mtime moves whenever a version is installed or
-  removed; two tests pin the upgrade and the negative-cache reopening (#1257).
-- **`fleet-gate-delta.sh` no longer judges a head that could not see a sibling when that head
-  also carries a ✗.** The refusal keyed on `audit FAILED (--require-siblings`, which
-  `audit-core.sh` prints only when nothing else failed — so a red `main` plus a failed sibling
-  clone (the very case the delta exists for) skipped that sibling's gates in both runs and
-  passed as judged. It now keys on the summary line the audit prints whenever any sibling
-  was missing, inside `--compare`, where the suite drives it (two new cases); the red output
-  also says that a reworded gate message reads as a new failure. `fleet-protection.sh`'s
-  `policies=` column cites the documented endpoint it reads (#1254).
-- **`make bench` reads hyperfine 2.0's export and measures the same thing on 1.x and 2.x.**
-  2.0 (2026-10-07) moved `results[0].mean` under `summary.time_wall_clock` (schema 2), so
-  every box already on it — Arch, Homebrew — failed closed with "could not parse hyperfine
-  JSON"; the reader now takes either shape, and the stub exports both. 2.0 also stopped
-  wrapping the command in `sh -c`, so `-N` is passed explicitly and a 1.x box no longer
-  measures the shell's own fork into Core's startup (#1250).
-- **`mise/config.toml` sets `idiomatic_version_file_enable_tools = ["node", "python", "ruby"]`.**
-  The `legacy_version_file = true` line it replaces has not existed as a setting since mise
-  2025.10: idiomatic files (`.nvmrc`, `.python-version`, `.ruby-version`) are off by default
-  and opt-in per tool, so the comment's promise that repos "just work" was not being kept
-  (#1250).
-- **`fleet-vocabulary.sh` runs under mawk, Debian's and Ubuntu's default awk.** Its
-  Makefile walker used `t` both as a function-local scalar and as a global array, which mawk
-  refuses at parse time ("illegal reference to local variable t") — 130 behavioural cases
-  red on any such box, invisible on CI's gawk and on the busybox and BSD lanes. The array is
-  renamed.
-- **`PORTING-MATRIX.md` footnote ¹⁶ says which viddy Leap 16.x ships.** Tumbleweed's
-  `repo-oss` carries the Rust 1.3.1 line; Leap 16.0/16.1 carry the pre-rewrite Go 0.4.0, the
-  same build ¹⁶ already describes for Alpine, and ¹⁸'s Leap entry now says so too. No cell
-  changes; viddy stays a deliberate decline on openSUSE (#1260).
-- **`PORTING-MATRIX.md` catches up with dotgibson/dotfiles-openSUSE#229 and the Kali lane
-  move.** openSUSE now installs `jnv` (cargo), `gping`, `lnav` (Tumbleweed), `watchexec`,
-  `git-absorb` and `ast-grep`, which footnotes ¹¹, ¹⁷, ¹⁹, ²¹, ²⁴, ²⁵ and ²⁶ had not been told
-  (their counts and exception lists contradicted the generated table and ²¹ itself); ²⁷ no
-  longer tells openSUSE to port a carapace block it has ported; ³² no longer calls Kali the
-  single direnv gap now that `dotfiles-Debian` installs it for all three targets; the intro
-  no longer credits the Kali column to Offense, and the repo-status note no longer calls
-  Offense a Debian-family repo or Debian's floor "the only version-floor gate"; the
-  "Transcribed from" sentence about headers no file carries any more is gone (#1251).
-
-### Changed
-
-- **CI tool pins: Claude Code CLI 2.1.285 → 2.1.300, Neovim 0.12.5 → 0.12.6** (its
-  `NVIM_SHA256` refreshed through `make update-tool-checksums`). Both routine: no `# held:`
-  comment, no security note in either release line (#1252).
-- **`zsh-syntax-highlighting` pin roll `0bfcb582e71d` → `e6683f20e5c3` (#1267), recorded
-  late.** The freshness bot landed it and it shipped in v7.15.1 without an entry; the
-  upstream compare is one commit, +6/−1 in `highlighters/main/main-highlighter.zsh`, which
-  stops the path highlighter looping forever when `$PWD` has been deleted (upstream #819).
-  Plugin code this time, not docs — recorded here so the next host that pulls it knows what
-  moved (#1254).
-- **`.claude/tool-decisions.md` carries the 2026-10-06 and 2026-10-13 tool-scout outcomes**
-  that the routine could not write itself: `jaq`, `scc`, `mise bootstrap`/`dotfile_groups`,
-  mise background global-tool updates and mise dotfiles management declined, and delta as
-  lazygit's diff pager (lazygit 0.66 + delta 0.20) on watch until both floors reach every
-  lane (#1250).
-- **Prose counts, corrected:** the fan-out is ten repos, not nine (`ci.yml`, `common.sh`,
-  `22-ci-classify.sh`); `CLAUDE.md` says ~1,500 footnote lines and the doc-consistency agent
-  40 footnotes; `core.manifest`'s layer summary names every layer it lists (#1251).
-
-### Removed
-
-- **The temporary `ubuntu-26.04` audit leg is gone.** `ubuntu-latest` now resolves to Ubuntu
-  26.04 (the `audit (ubuntu-latest)` job of `main`'s 2026-12-01 `ci.yml` run reports 26.04.1
-  LTS), so the extra leg only duplicated the required one. `ci.yml`'s audit matrix is back to
-  `ubuntu-latest` and `macos-latest`, and `.github/actionlint.yaml` is deleted, since the
-  `ubuntu-26.04` label was its only entry. The luacheck cache key keeps `matrix.os`, so the
-  cache is not busted for nothing (#1201).
-
-## [v7.16.0] - 2026-10-14
-
-### Added
-
-- **`sync-core.sh` refuses to vendor an unreleased commit.** `make sync` defaults to `main`,
-  so an ad-hoc run put one repo on a `main` tip no release pointed at (dotgibson/dotfiles-Arch#203,
-  stamped `v7.14.0-11-g200ebaa`, 32 minutes before v7.15.0 was tagged): unreleased behaviour
-  landed in one repo ahead of the fleet, `core.version` understated what `core/` carried, and
-  fleet-drift flagged it the next morning. The sync now classifies the resolved commit by the
-  same alias-proof `git describe` it already stamps into `core.lock` and exits 1 unless the
-  commit sits exactly at a `vX.Y.Z` tag. A tagless (greenfield) Core still syncs; a checkout
-  that lacks the commit or its tags is told to fetch rather than called unreleased. The fan-out
-  is unaffected (it passes the released SHA). `SYNC_ALLOW_UNRELEASED=1` is the explicit,
-  logged override. `--dry-run` refuses too, so a rehearsal says what the real run would.

@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# linux-desktop/i3/screen-watch — rerun i3/display-setup when the screen changes size.
+#
+# Started once per session by i3 (exec, not exec_always, so a reload does not stack a
+# second watcher). Listens for RandR events on the root window with xev (x11-utils) and
+# waits for the burst to settle: a full-screen toggle sends several. Without xev it falls
+# back to comparing the root geometry every two seconds.
+set -u
+here="$(dirname "$(readlink -f "$0")")"
+
+# One watcher per display.
+lock="${XDG_RUNTIME_DIR:-/tmp}/dotfiles-screen-watch${DISPLAY//[^0-9]/}.pid"
+if [[ -r "$lock" ]] && kill -0 "$(cat "$lock")" 2>/dev/null; then exit 0; fi
+echo $$ >"$lock"
+
+geometry() { xdpyinfo 2>/dev/null | awk '/dimensions:/ {print $2; exit}'; }
+last="$(geometry)"
+
+changed() {
+  local now
+  now="$(geometry)"
+  [[ -n "$now" && "$now" != "$last" ]] || return 1
+  last="$now"
+}
+
+if command -v xev >/dev/null 2>&1; then
+  xev -root -event randr 2>/dev/null | while read -r line; do
+    [[ "$line" == RRScreenChangeNotify* ]] || continue
+    # let the burst finish, then act once
+    while read -r -t 1 _; do :; done
+    changed && "$here/display-setup" >/dev/null 2>&1 &
+  done
+else
+  while sleep 2; do
+    changed && "$here/display-setup" >/dev/null 2>&1
+  done
+fi

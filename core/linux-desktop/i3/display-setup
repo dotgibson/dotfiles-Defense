@@ -1,0 +1,179 @@
+#!/usr/bin/env bash
+# linux-desktop/i3/display-setup — fit the desktop to the screen it has right now.
+#
+# i3 runs this at start and on every reload (exec_always), and i3/screen-watch runs it
+# again whenever the screen changes size: a SPICE window going full screen, the agent
+# resizing the guest to match, an RDP reconnect at a new resolution. polybar sizes its
+# bars once, at launch, from the screen it saw then, so without a relaunch a resize
+# leaves the islands at the old width.
+#
+# It also applies the DPI knob, for a Windows host at 125% / 150% scaling, where the
+# guest at 96 DPI looks tiny once the window is full screen:
+#   DOTFILES_DESKTOP_DPI=144              (env), or
+#   echo 144 > ~/.config/dotfiles/desktop-dpi   (file; read by a display-manager login too)
+# 96 = 100%, 120 = 125%, 144 = 150%, 192 = 200%. Then alt-shift-r, or log in again for
+# windows already open (a terminal reads the DPI when it starts).
+# shellcheck disable=SC2155 # `export X="$(scale N)"`: scale is arithmetic, it cannot fail
+set -u
+here="$(dirname "$(readlink -f "$0")")"
+
+dpi="${DOTFILES_DESKTOP_DPI:-}"
+dpi_file="${XDG_CONFIG_HOME:-$HOME/.config}/dotfiles/desktop-dpi"
+if [[ -z "$dpi" && -r "$dpi_file" ]]; then
+  read -r dpi <"$dpi_file" || true
+fi
+[[ "$dpi" =~ ^[0-9]+$ ]] && ((dpi >= 72 && dpi <= 384)) || dpi=96
+
+# The resolution first (a VM display boots at 1280x800): everything below measures the
+# screen it leaves. A change here is itself a resize, so screen-watch runs this again.
+"$here/display-mode" 2>/dev/null || true
+
+# scale N — N px at 96 DPI, at this DPI, rounded
+scale() { echo $((($1 * dpi + 48) / 96)); }
+
+# Xft.dpi is what Alacritty, rofi and GTK read for their own scaling.
+command -v xrdb >/dev/null 2>&1 && echo "Xft.dpi: $dpi" | xrdb -merge 2>/dev/null
+
+# The bar: the same knobs as polybar/config.ini, scaled. config.ini reads them back with
+# ${env:…} and keeps its own 96-DPI value as the fallback.
+gap=$(scale 8)
+height=$(scale 28)
+center=$(scale 280)
+export POLYBAR_GAP="$gap"
+export POLYBAR_HEIGHT="$height"
+export POLYBAR_RADIUS="$(scale 9)"
+export POLYBAR_RIM="$(scale 2)"
+export POLYBAR_CENTER_WIDTH="$center"
+export POLYBAR_CENTER_OFFSET="50%:-$((center / 2))"
+# Side islands fit their content (see polybar/config.ini), so their bars only bound the
+# space: the left one a fixed share, the right one everything past the center island.
+sw="$(xdpyinfo 2>/dev/null | awk '/dimensions:/ {split($2, d, "x"); print d[1]; exit}')"
+if [[ "$sw" =~ ^[0-9]+$ ]] && ((sw > 0)); then
+  left=$(scale 600)
+  ((left > sw * 40 / 100)) && left=$((sw * 40 / 100))
+  export POLYBAR_LEFT_WIDTH="$left"
+fi
+export POLYBAR_RIGHT_OFFSET="50%:$((center / 2 + gap))"
+export POLYBAR_RIGHT_WIDTH="50%:-$((center / 2 + gap * 2))"
+# the power dropdown: right-aligned with the island, just under it, as sketchybar's
+# popup hangs (scripts/power-menu.sh)
+menu=$(scale 136)
+export POLYBAR_MENU_WIDTH="$menu"
+export POLYBAR_MENU_HEIGHT="$(scale 36)"
+export POLYBAR_MENU_OFFSET_X="100%:-$((menu + gap))"
+export POLYBAR_MENU_OFFSET_Y="$((gap + height + $(scale 6)))"
+# 13.5 px: measured against sketchybar's 17pt labels, the same clock text ran 11% wider
+# at 15 (polybar renders a pixelsize larger than it says)
+px="$(awk -v d="$dpi" 'BEGIN { printf "%.1f", 13.5 * d / 96 }')"
+export POLYBAR_FONT0="CaskaydiaCove Nerd Font:style=SemiBold:pixelsize=$px;$(scale 3)"
+export POLYBAR_FONT1="CaskaydiaCove Nerd Font:style=Bold:pixelsize=$px;$(scale 3)"
+# the side islands' end caps: pixelsize 22 / offset 4 fill a 28 px bar exactly (measured;
+# polybar renders a pixelsize a third larger), so both scale with the bar height
+# the workspace pills' padding, in pixels (scripts/workspaces.sh)
+export POLYBAR_WS_PAD="$(scale 3)"
+export POLYBAR_WS_GAP="$(scale 6)"
+export POLYBAR_WS_LEAD="$(scale 1)"
+export POLYBAR_FONT2="dotgibson caps:pixelsize=$((height * 22 / 28));$((height / 7))"
+
+# The logo on the left island: this distro's, as a Nerd Font glyph (nf-linux-*). ID first,
+# then its ID_LIKE parents, so a derivative shows its family's; unknown keeps Tux.
+# Octal bytes, not \uXXXX: an RDP session can start in the C locale, where bash prints the
+# escape itself instead of the glyph.
+# shellcheck disable=SC1091 # no such file on the macOS lint leg
+os_ids="$(. /etc/os-release 2>/dev/null && printf '%s %s' "${ID:-}" "${ID_LIKE:-}")"
+for id in $os_ids; do
+  case "$id" in
+  kali) logo=$'\357\214\247' ;;
+  ubuntu) logo=$'\357\214\233' ;;
+  debian) logo=$'\357\214\206' ;;
+  fedora) logo=$'\357\214\212' ;;
+  arch) logo=$'\357\214\203' ;;
+  opensuse* | suse) logo=$'\357\214\224' ;;
+  alpine) logo=$'\357\214\200' ;;
+  gentoo) logo=$'\357\214\215' ;;
+  nixos) logo=$'\357\214\223' ;;
+  *) continue ;;
+  esac
+  export POLYBAR_LOGO="$logo"
+  break
+done
+
+# i3's gaps are pixels too (linux-desktop/i3/config has the Mac measurements behind them): the
+# window ring starts one bar gap + 1 below the bar, so top + inner = gap·2 + height + 1.
+if command -v i3-msg >/dev/null 2>&1; then
+  inner=$(scale 2)
+  top=$((gap * 2 + height + $(scale 1) - inner))
+  # i3 reports no global gaps over IPC; i3/host-panel reads the value from here
+  echo "$top" >"${XDG_RUNTIME_DIR:-/tmp}/dotfiles-desktop-topgap${DISPLAY//[^0-9]/}" 2>/dev/null
+  i3-msg -q "gaps inner all set $inner" 2>/dev/null
+  i3-msg -q "gaps outer all set -$(scale 1)" 2>/dev/null
+  i3-msg -q "gaps top all set $top" 2>/dev/null
+  i3-msg -q "[class=\".*\"] border pixel $(scale 3)" 2>/dev/null
+fi
+
+# The wallpaper. feh, not xsetroot: picom paints the desktop from the _XROOTPMAP_ID
+# pixmap feh publishes, and a bare `xsetroot -solid` publishes none, so under picom the
+# desktop showed plain black. The picture is ~/.config/dotfiles/desktop-wallpaper (a
+# path) if set, else the distro's own default, else one drawn in the palette's
+# colours (a server install ships no wallpaper). Rerun on every resize, so it
+# always fills.
+wall=""
+[[ -r "$HOME/.config/dotfiles/desktop-wallpaper" ]] &&
+  wall="$(head -1 "$HOME/.config/dotfiles/desktop-wallpaper")"
+wall="${wall/#\~/$HOME}"
+if [[ ! -r "$wall" ]]; then
+  wall=""
+  # each distro's default first; Fedora and openSUSE point default.* at the release's own
+  for f in /usr/share/backgrounds/kali-16x9/default /usr/share/backgrounds/kali/kali-*16x9*.* \
+    /usr/share/backgrounds/kali/*.png /usr/share/backgrounds/kali/*.jpg \
+    /usr/share/images/desktop-base/desktop-background \
+    /usr/share/backgrounds/default.{png,jpg,jxl} \
+    /usr/share/wallpapers/openSUSEdefault/contents/images/*.{png,jpg} \
+    /usr/share/backgrounds/archlinux/*.{png,jpg} \
+    /run/current-system/sw/share/backgrounds/nixos/*.png; do
+    [[ -r "$f" ]] && { wall="$f"; break; }
+  done
+fi
+# draw_wallpaper — hills under a night sky, in the palette's colours, for a box whose distro
+# ships no picture. Plain-text PPM, so it needs awk and nothing else. Drawn once.
+draw_wallpaper() {
+  # shellcheck source=linux-desktop/polybar/scripts/palette
+  source "$here/../polybar/scripts/palette"
+  local out="${XDG_CACHE_HOME:-$HOME/.cache}/dotfiles/wallpaper-${BG_DARK#\#}-${BLUE#\#}.ppm" c rgb=""
+  if [[ ! -s "$out" ]]; then
+    trap 'rm -f "$out.$$"' RETURN
+    mkdir -p "${out%/*}" || return 1
+    for c in "$BG_DARK" "$BLUE"; do rgb+="$((16#${c:1:2})) $((16#${c:3:2})) $((16#${c:5:2})) "; done
+    LC_ALL=C awk -v rgb="$rgb" 'BEGIN {
+      W = 960; H = 540; split(rgb, p, " "); print "P3", W, H, 255
+      for (x = 0; x < W; x++) {
+        t = x / W * 6.2832
+        h[1, x] = H * (0.60 + 0.060 * sin(t * 1.3 + 0.6) + 0.030 * sin(t * 3.1 + 2.0))
+        h[2, x] = H * (0.72 + 0.050 * sin(t * 1.9 + 3.4) + 0.025 * sin(t * 4.3 + 0.5))
+        h[3, x] = H * (0.85 + 0.040 * sin(t * 1.1 + 5.0) + 0.020 * sin(t * 5.2 + 1.1))
+      }
+      m[1] = 0.24; m[2] = 0.13; m[3] = 0.04 # how much blue each hill keeps; nearer is darker
+      for (y = 0; y < H; y++) {
+        line = ""
+        for (x = 0; x < W; x++) {
+          k = 0.04 + 0.50 * (y / H) ^ 2 * 1.6
+          for (i = 1; i <= 3; i++) {
+            a = y - h[i, x]; if (a <= 0) continue
+            if (a > 1) a = 1
+            k = k * (1 - a) + m[i] * a
+          }
+          for (i = 1; i <= 3; i++) line = line int(p[i] + (p[i + 3] - p[i]) * k + 0.5) " "
+        }
+        print line
+      }
+    }' >"$out.$$" && mv "$out.$$" "$out" || return 1
+  fi
+  printf '%s\n' "$out"
+}
+if command -v feh >/dev/null 2>&1; then
+  if [[ -z "$wall" ]] || ! feh --no-fehbg --bg-fill "$wall" 2>/dev/null; then
+    wall="$(draw_wallpaper)" && feh --no-fehbg --bg-fill "$wall" 2>/dev/null
+  fi
+fi
+
+exec "$HOME/.config/polybar/launch.sh"

@@ -1923,6 +1923,11 @@ HOOK
 #                          not --dry-run: provisioning is never faked), under a resolved
 #                          escalator and the sudo keepalive. Best-effort steps record with
 #                          blib_note_fail. Absent hook: no escalator is demanded at all.
+#   bootstrap_desktop      install the packages the Linux desktop needs (their names differ
+#                          per distro). Declaring it is what adds the `--desktop` flag; it
+#                          runs after bootstrap_provision, on the runs that hook runs on,
+#                          then lib/desktop-lib.sh adds the bar's font, xrdp and the links.
+#                          BOOTSTRAP_DESKTOP_SERVICES=0 leaves the services to someone else.
 #   bootstrap_wire_pre_loader
 #                          links only this repo owns that must exist BEFORE the managed
 #                          ~/.zshrc is written — a capability re-link for a distro tier
@@ -1938,7 +1943,8 @@ HOOK
 #                          the run's state and the driver should print no closing line.
 #
 # THE DRIVER'S OWN FLAGS (one definition, one --help): --links-only, --dry-run/-n,
-# --strict, --only=G,G / --only G,G, --skip=…, --force-core, -h/--help. --dry-run previews the wiring,
+# --strict, --only=G,G / --only G,G, --skip=…, --force-core, -h/--help, and --desktop where
+# the repo declares bootstrap_desktop. --dry-run previews the wiring,
 # runs the probe (report-only), and skips provisioning. --strict turns a non-empty failure
 # tally into exit BOOTSTRAP_FAIL_EXIT (1); misses are listed either way. Unknown flag: 2.
 #
@@ -1947,7 +1953,7 @@ HOOK
 # host last relinked against. Not on --dry-run, not on --only/--skip, not on an abort.
 #
 # EXPORTED for the hooks, always as 0 or 1 so a bare `((BLIB_DRY))` is safe under `set -u`:
-# BLIB_DRY (the lib's own switch), BLIB_LINKS_ONLY, BLIB_STRICT; and BLIB_SU when resolved.
+# BLIB_DRY (the lib's own switch), BLIB_LINKS_ONLY, BLIB_STRICT, BLIB_DESKTOP; and BLIB_SU when resolved.
 # Exit: 0 clean, 1 a hook refused or --strict with misses, 2 usage.
 #
 # NOT here, deliberately: --json, --uninstall, --quiet — MacBook's own surface, and the
@@ -2014,6 +2020,12 @@ _blib_main_usage() {
   else
     printf 'usage: bootstrap.sh [flags]\n\n'
   fi
+  if declare -F bootstrap_desktop >/dev/null 2>&1; then
+    cat <<'USAGE'
+  --desktop           also install + link the desktop layer: i3, polybar, picom, Alacritty,
+                      reachable over RDP (core/linux-desktop/README.md)
+USAGE
+  fi
   cat <<'USAGE'
 Shared flags (core/lib/bootstrap-lib.sh :: blib_main):
   --links-only        (re)create the symlinks only — no provisioning, no host probe
@@ -2029,9 +2041,18 @@ Shared flags (core/lib/bootstrap-lib.sh :: blib_main):
 USAGE
 }
 
+# _blib_main_desktop — the --desktop half of provisioning, after the repo's own packages: its
+# desktop packages, then the shared font and services. BOOTSTRAP_DESKTOP_SERVICES=0 stands
+# the services down where another owner declares them (NixOS modules).
+_blib_main_desktop() {
+  bootstrap_desktop
+  blib_install_nerd_font
+  if [[ "${BOOTSTRAP_DESKTOP_SERVICES:-1}" != 0 ]]; then blib_desktop_services; fi
+}
+
 blib_main() {
   local _bm_a _bm_links=0 _bm_dry=0 _bm_only="" _bm_skip="" _bm_degraded=0 _bm_rc=0
-  local _bm_force_core=0 _bm_core=1
+  local _bm_force_core=0 _bm_core=1 _bm_desktop=0
   local _bm_strict="${BOOTSTRAP_STRICT_DEFAULT:-0}" _bm_name="${BOOTSTRAP_NAME:-dotfiles}"
   : "${DOTFILES:?blib_main: DOTFILES (the repo root) must be set before the call}"
   : "${CONFIG:=${XDG_CONFIG_HOME:-$HOME/.config}}"
@@ -2060,6 +2081,14 @@ blib_main() {
       return 0
       ;;
     *)
+      # --desktop is the driver's only where the repo declares bootstrap_desktop. Without the
+      # hook it falls through, so a repo with its own --desktop keeps it and any other repo
+      # rejects the flag instead of linking a desktop nothing installed.
+      if [[ "$_bm_a" == --desktop ]] && declare -F bootstrap_desktop >/dev/null 2>&1; then
+        _bm_desktop=1
+        shift
+        continue
+      fi
       _bm_rc=1
       if declare -F bootstrap_flag >/dev/null 2>&1; then
         bootstrap_flag "$_bm_a" "${2-}" && _bm_rc=0 || _bm_rc=$?
@@ -2093,6 +2122,16 @@ blib_main() {
   [[ -n "$_bm_only" ]] && blib_select --only "$_bm_only"
   [[ -n "$_bm_skip" ]] && blib_select --skip "$_bm_skip"
 
+  if ((_bm_desktop)) && blib_is_wsl; then
+    blib_warn "--desktop under WSL: the Windows host is the desktop here — skipping it"
+    _bm_desktop=0
+  fi
+  if ((_bm_desktop)); then
+    # shellcheck source=lib/desktop-lib.sh
+    source "${BASH_SOURCE[0]%/*}/desktop-lib.sh"
+  fi
+  export BLIB_DESKTOP="$_bm_desktop" # 0/1, for a hook that needs to know
+
   if declare -F bootstrap_guard >/dev/null 2>&1; then bootstrap_guard; fi
   # The PATH prelude: user-local bindirs first, so presence guards in the hooks tell the
   # truth about what an earlier run installed (#748).
@@ -2112,12 +2151,16 @@ blib_main() {
 
   # ── probe, then provision ────────────────────────────────────────────────────
   if declare -F bootstrap_check >/dev/null 2>&1 && ((_bm_links == 0)); then bootstrap_check; fi
+  if ((_bm_desktop && _bm_dry && _bm_links == 0)); then
+    blib_say "(dry run) would install the desktop packages and the bar's font, and enable xrdp"
+  fi
   if declare -F bootstrap_provision >/dev/null 2>&1 && ((_bm_links == 0 && _bm_dry == 0)); then
     if [[ "${BOOTSTRAP_SU:-}" == lazy ]]; then
       # The hook owns escalation end to end: priming sudo here would prompt for a
       # privilege the run may never use (Offense without --install, or on its pipx/go
       # route), and on a box whose escalator is not sudo it would fail outright.
       bootstrap_provision
+      if ((_bm_desktop)); then _blib_main_desktop; fi
     else
       trap 'blib_sudo_keepalive_stop' EXIT
       blib_sudo_keepalive_start || {
@@ -2125,6 +2168,7 @@ blib_main() {
         return 1
       }
       bootstrap_provision
+      if ((_bm_desktop)); then _blib_main_desktop; fi
       blib_sudo_keepalive_stop
     fi
   fi
@@ -2147,6 +2191,7 @@ blib_main() {
   ((_bm_core)) && blib_link_core "$DOTFILES" "$CONFIG"
   if [[ -n "${BOOTSTRAP_OS:-}" ]]; then blib_link_os_layer "$DOTFILES" "$CONFIG" "$BOOTSTRAP_OS"; fi
   if [[ -n "${BOOTSTRAP_ROLE:-}" ]]; then blib_link_role_layer "$DOTFILES" "$CONFIG" "$BOOTSTRAP_ROLE"; fi
+  if ((_bm_desktop && _bm_core)); then blib_link_desktop "$CONFIG"; fi
   if declare -F bootstrap_wire_pre_loader >/dev/null 2>&1; then bootstrap_wire_pre_loader; fi
   blib_write_zshrc_loader
   if declare -F bootstrap_wire_post_loader >/dev/null 2>&1; then bootstrap_wire_post_loader; fi

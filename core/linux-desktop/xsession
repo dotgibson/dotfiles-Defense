@@ -1,0 +1,18 @@
+#!/bin/sh
+# linux-desktop/xsession — linked to ~/.xsession by `./bootstrap.sh --desktop`.
+#
+# xrdp's startwm.sh hands the session to /etc/X11/Xsession, which runs ~/.xsession
+# when it exists. Where it does not (Arch, Alpine), the bootstrap points xrdp at it. So an
+# RDP login lands in i3 instead of the distro's default desktop, and a
+# local console login (lightdm) still offers its own session list.
+#
+# Read the login environment first: an RDP session skips the login shell, so PATH
+# would otherwise lack ~/.local/bin, where this repo puts half the CLI stack.
+# shellcheck source=/dev/null
+[ -r "$HOME/.profile" ] && . "$HOME/.profile"
+export XDG_CURRENT_DESKTOP=i3
+# However a terminal is opened (alt-enter, the launcher, the menu), it joins the desktop's own
+# tmux session and not the one an ssh login has open. i3/term sets the same.
+export DOTFILES_TMUX_SESSION="${DOTFILES_TMUX_SESSION:-desktop}"
+export DEBIAN_TMUX_SESSION="${DEBIAN_TMUX_SESSION:-$DOTFILES_TMUX_SESSION}"
+exec i3

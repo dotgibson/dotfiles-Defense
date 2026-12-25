@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+# linux-desktop/i3/display-mode — put a Proxmox VM's display at the right resolution.
+#
+# A VM on Proxmox's VirGL/virtio display boots at 1280x800. On the SPICE console the
+# agent (spice-vdagent) would resize it to the viewer window, but it can only do that
+# when the VM has the agent channel and the agent is running — neither is true at the
+# login screen, and not every display type gets the channel. Without it, full screen in
+# remote-viewer just stretches a 1280x800 picture. The virtual output does advertise the
+# client monitor's size as its *preferred* mode (2560x1440 on a 1440p screen), so this
+# switches to that.
+#
+# Two callers:
+#   i3/display-setup   at session start and on every resize (the user's session)
+#   lightdm            as its display-setup-script, so the login screen is right too
+#                      (`./bootstrap.sh --desktop` installs a copy for that)
+#
+# Override (session only; the login screen always uses the preferred mode):
+#   DOTFILES_DESKTOP_RES=1920x1080      (env), or
+#   echo 1920x1080 > ~/.config/dotfiles/desktop-resolution
+# "auto" or unset = the preferred mode. Over RDP there is no Virtual-* output, so this
+# does nothing; xrdp sizes the session from the client.
+#
+# Always exits 0: lightdm treats a failing display-setup-script as a dead seat, and a
+# login screen that never appears is far worse than one at the wrong size.
+set -u
+trap 'exit 0' EXIT
+command -v xrandr >/dev/null 2>&1 || exit 0
+
+out="$(xrandr --query 2>/dev/null | awk '$1 ~ /^Virtual-/ && $2 == "connected" {print $1; exit}')"
+[[ -n "$out" ]] || exit 0
+
+want="${DOTFILES_DESKTOP_RES:-}"
+res_file="${XDG_CONFIG_HOME:-${HOME:-/nonexistent}/.config}/dotfiles/desktop-resolution"
+if [[ -z "$want" && -r "$res_file" ]]; then
+  read -r want <"$res_file" || true
+fi
+[[ "$want" =~ ^[0-9]+x[0-9]+$ ]] || want=auto
+
+current="$(xrandr --query | awk -v o="$out" '$1 == o {f=1; next} f && /^[^ ]/ {exit} f && /\*/ {print $1; exit}')"
+
+if [[ "$want" == auto ]]; then
+  # A running agent owns the size (it follows the viewer window): leave it alone,
+  # or the two would fight on every resize.
+  pgrep -x spice-vdagent >/dev/null 2>&1 && exit 0
+  preferred="$(xrandr --query | awk -v o="$out" '$1 == o {f=1; next} f && /^[^ ]/ {exit} f && /\+/ {print $1; exit}')"
+  [[ -n "$preferred" && "$preferred" != "$current" ]] || exit 0
+  xrandr --output "$out" --auto
+  exit 0
+fi
+
+[[ "$want" != "$current" ]] || exit 0
+if ! xrandr --query | awk -v o="$out" '$1 == o {f=1; next} f && /^[^ ]/ {exit} f {print $1}' | grep -qx "$want"; then
+  # Not a mode the output lists: make one (cvt timings), add it, then use it.
+  command -v cvt >/dev/null 2>&1 || exit 0
+  line="$(cvt "${want%x*}" "${want#*x}" 60 | awk '/^Modeline/ {$1=""; print}')"
+  name="$(awk '{print $1}' <<<"$line" | tr -d '"')"
+  # shellcheck disable=SC2086 # the modeline is a word list by design
+  xrandr --newmode $line 2>/dev/null || true
+  xrandr --addmode "$out" "$name" 2>/dev/null || true
+  want="$name"
+fi
+xrandr --output "$out" --mode "$want"

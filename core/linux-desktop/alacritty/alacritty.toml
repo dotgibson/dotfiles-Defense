@@ -1,0 +1,77 @@
+# linux-desktop/alacritty/alacritty.toml — the Linux desktop's terminal, linked to
+# ~/.config/alacritty/alacritty.toml.
+#
+# A port of dotfiles-MacBook/ghostty/config: TokyoNight Storm, 0.75 opacity,
+# JetBrainsMono Nerd Font with ligatures, bar cursor, 12px padding, the same
+# ctrl/shift+enter CSI-u sequences. Why Alacritty and not Ghostty by default: this
+# desktop is mostly a VM seen over RDP, where every terminal renders through software
+# OpenGL; Alacritty is the lightest of them and packaged on every distro in the fleet. Tabs and splits
+# come from tmux, as they do everywhere else in the fleet.
+#
+# Not ported (no Alacritty equivalent): background blur (picom's job, and off without a
+# GPU), the space.glsl shader, the quick terminal (i3's alt-space scratchpad instead).
+# Colours are generated from theme/palette.toml (make gen-theme).
+
+[window]
+# Ghostty's own 0.75. There is no blur here (no GPU), so a bright wallpaper shows through
+# more than on the Mac; the one i3/display-setup draws is dark enough for it.
+opacity = 0.75
+padding = { x = 12, y = 12 }
+dynamic_padding = true
+decorations = "None"
+
+[font]
+normal = { family = "JetBrainsMono Nerd Font", style = "Regular" }
+bold = { family = "JetBrainsMono Nerd Font", style = "Bold" }
+italic = { family = "JetBrainsMono Nerd Font", style = "Italic" }
+# The Mac's 16pt is 12pt at 96 DPI, but there a letter is 9.6px wide, and Alacritty rounds that
+# to 9 or 10 depending on the box's font hinting. 12.5 is exactly 10 on both; with a pixel off
+# the line that is a 10x21 cell, beside the Mac's 9.6x21.
+size = 12.5
+offset = { x = 0, y = -1 }
+
+[cursor]
+style = { shape = "Beam", blinking = "On" }
+
+[mouse]
+hide_when_typing = true
+
+# core:theme:gen desktop-alacritty-colors
+[colors.primary]
+background = "#24283b"
+foreground = "#c0caf5"
+
+[colors.selection]
+background = "#2e3c64"
+foreground = "#c0caf5"
+
+[colors.normal]
+black = "#1d202f"
+red = "#f7768e"
+green = "#9ece6a"
+yellow = "#e0af68"
+blue = "#7aa2f7"
+magenta = "#bb9af7"
+cyan = "#7dcfff"
+white = "#a9b1d6"
+
+[colors.bright]
+black = "#414868"
+red = "#f7768e"
+green = "#9ece6a"
+yellow = "#e0af68"
+blue = "#7aa2f7"
+magenta = "#bb9af7"
+cyan = "#7dcfff"
+white = "#c0caf5"
+# core:theme:end desktop-alacritty-colors
+
+[[keyboard.bindings]]
+key = "Return"
+mods = "Control"
+chars = "\u001b[13;5u"
+
+[[keyboard.bindings]]
+key = "Return"
+mods = "Shift"
+chars = "\u001b[13;2u"
