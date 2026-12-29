@@ -5,10 +5,31 @@ wholesale, `scripts/release.sh` runs that generator on every release, and
 `scripts/audit-core.sh` §9e fails when this file is not byte-identical to a fresh
 render. To fix a conflict or a stray edit, re-run the generator — never patch it.
 
-The last 8 released sections of `CHANGELOG.md` (v7.23.0 … v7.18.1), vendored into every OS repo's
+The last 8 released sections of `CHANGELOG.md` (v7.24.0 … v7.19.0), vendored into every OS repo's
 `core/` by `core.vendor` so `core whatsnew` can answer offline. The full changelog is
 repo-meta and stays upstream:
 [dotgibson/dotfiles-core/CHANGELOG.md](https://github.com/dotgibson/dotfiles-core/blob/main/CHANGELOG.md).
+
+## [v7.24.0] - 2026-12-28
+
+### Changed
+
+- **Ghostty on the Linux desktop looks like the Mac's** (`linux-desktop/ghostty/`,
+  `linux-desktop/picom/`, `linux-desktop/i3/config`). Its corners are the Mac's 18px instead
+  of 9, and the ring keeps its width round the curve: Ghostty draws it (`ring.css`), because
+  i3's is square and picom only trimmed its outside away. The Mac's star field is behind the
+  text too, standing still, because moving it costs two CPU cores without a graphics card.
+- **The Linux bar and windows sit where the Mac's do** (`linux-desktop/polybar/`,
+  `linux-desktop/i3/`). Measured on a Mac screenshot: the bar's islands have 9px corners
+  instead of half-round ends and start 10px from the sides, and a window stops 2px above the
+  bottom of the screen.
+
+### Fixed
+
+- **The right end of the Linux bar is no longer cut off on a narrow screen**
+  (`linux-desktop/i3/display-setup`). At 1280px, where a VM starts, the power button and the
+  island's round end were past its edge. Below 1400px the clock now gives up the space it
+  does not use, and the free-disk readout is left out.
 
 ## [v7.23.0] - 2026-12-28
 
@@ -260,15 +281,3 @@ repo-meta and stays upstream:
   a seed that lands under `~/.atuin/data` anyway is named as such. `bench-atuin-daemon.sh`
   had the same hole (it would have skipped silently) and gets the same fix. The daemon socket
   default does not depend on the data dir, so `_core_atuin_daemon_guard` is unaffected.
-
-## [v7.18.1] - 2026-12-10
-
-### Fixed
-
-- **tmux status pills are evenly placed.** Every pill is separated by exactly one space and
-  sits flush to the bar's edges (the right island had stacked a 4-cell gap before the OS
-  segment). The session pill now leads with a state icon (console, prefix, copy mode)
-  instead of reserving two blank cells after the name. Tabs use `absolute-centre`, and
-  `window-status(-current)-style` is pinned to `default` so a stray `underscore` cannot
-  pull the tab's underline a cell off centre. OS repos should append segments to
-  `status-right` as `" #(script)"`, with a leading space only.
