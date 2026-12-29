@@ -69,6 +69,9 @@ Files under `~/.config/dotfiles/`, one value each; press `alt-shift-r` after a c
 - **X11, not Wayland.** xrdp serves an X session, so the layer has to work on X.
 - **Two picom configs.** Blur on the CPU makes every frame expensive, so only a GL session
   gets it.
+- **Ghostty draws its own ring.** i3's border is square and picom can only trim the outside
+  of it, so `ghostty/ring.css` draws the Mac's round one and i3 leaves those windows alone.
+  Every other window keeps i3's ring and the smaller corner radius that suits it.
 - **Colours are generated** from `theme/palette.toml` by `make gen-theme`, like every other
   themed file in Core. Do not type a hex here.
 

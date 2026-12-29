@@ -38,8 +38,13 @@ hide_edge_borders none
 # asks for no decorations (alacritty.toml's decorations = "None") would otherwise lose
 # its border along with its title bar.
 for_window [class=".*"] border pixel 3
+# …except Ghostty, which draws the ring itself: i3's is square, so it cannot follow the
+# Mac's round corners (ghostty/ring.css).
+for_window [class="^com\.(mitchellh\.ghostty|dotgibson\.dropdown)$"] border pixel 0
 gaps inner 2
 gaps outer -1
+# the Mac leaves 1pt more under the window than beside it
+gaps bottom 0
 # the bar islands float 8px down and stand 28px tall; the ring's top edge goes 9px
 # below them (inner + top = 45), where the Mac's sits under sketchybar
 gaps top 43

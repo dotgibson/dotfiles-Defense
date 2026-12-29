@@ -37,30 +37,41 @@ command -v xrdb >/dev/null 2>&1 && echo "Xft.dpi: $dpi" | xrdb -merge 2>/dev/nul
 # The bar: the same knobs as polybar/config.ini, scaled. config.ini reads them back with
 # ${env:…} and keeps its own 96-DPI value as the fallback.
 gap=$(scale 8)
+side=$(scale 10)
 height=$(scale 28)
 center=$(scale 280)
+right="cap-left-green network volume sep disk memory cpu sep battery power cap-right-green"
 export POLYBAR_GAP="$gap"
+export POLYBAR_SIDE="$side"
 export POLYBAR_HEIGHT="$height"
 export POLYBAR_RADIUS="$(scale 9)"
 export POLYBAR_RIM="$(scale 2)"
-export POLYBAR_CENTER_WIDTH="$center"
-export POLYBAR_CENTER_OFFSET="50%:-$((center / 2))"
 # Side islands fit their content (see polybar/config.ini), so their bars only bound the
 # space: the left one a fixed share, the right one everything past the center island.
 sw="$(xdpyinfo 2>/dev/null | awk '/dimensions:/ {split($2, d, "x"); print d[1]; exit}')"
 if [[ "$sw" =~ ^[0-9]+$ ]] && ((sw > 0)); then
+  # A screen narrower than the Mac's 1440pt (a VM boots at 1280) has no room for the whole
+  # right island: its end, power button included, fell off the edge. Give it the space the
+  # clock does not use, and leave the free-disk readout out.
+  if ((sw < $(scale 1400))); then
+    center=$(scale 240)
+    right="${right/ disk/}"
+  fi
   left=$(scale 600)
   ((left > sw * 40 / 100)) && left=$((sw * 40 / 100))
   export POLYBAR_LEFT_WIDTH="$left"
 fi
+export POLYBAR_CENTER_WIDTH="$center"
+export POLYBAR_CENTER_OFFSET="50%:-$((center / 2))"
+export POLYBAR_RIGHT_MODULES="$right"
 export POLYBAR_RIGHT_OFFSET="50%:$((center / 2 + gap))"
-export POLYBAR_RIGHT_WIDTH="50%:-$((center / 2 + gap * 2))"
+export POLYBAR_RIGHT_WIDTH="50%:-$((center / 2 + gap + side))"
 # the power dropdown: right-aligned with the island, just under it, as sketchybar's
 # popup hangs (scripts/power-menu.sh)
 menu=$(scale 136)
 export POLYBAR_MENU_WIDTH="$menu"
 export POLYBAR_MENU_HEIGHT="$(scale 36)"
-export POLYBAR_MENU_OFFSET_X="100%:-$((menu + gap))"
+export POLYBAR_MENU_OFFSET_X="100%:-$((menu + side))"
 export POLYBAR_MENU_OFFSET_Y="$((gap + height + $(scale 6)))"
 # 13.5 px: measured against sketchybar's 17pt labels, the same clock text ran 11% wider
 # at 15 (polybar renders a pixelsize larger than it says)
@@ -137,7 +148,10 @@ if command -v i3-msg >/dev/null 2>&1; then
   i3-msg -q "gaps inner all set $inner" 2>/dev/null
   i3-msg -q "gaps outer all set -$(scale 1)" 2>/dev/null
   i3-msg -q "gaps top all set $top" 2>/dev/null
+  i3-msg -q "gaps bottom all set 0" 2>/dev/null
   i3-msg -q "[class=\".*\"] border pixel $(scale 3)" 2>/dev/null
+  # Ghostty draws its own ring (i3/config)
+  i3-msg -q '[class="^com\.(mitchellh\.ghostty|dotgibson\.dropdown)$"] border pixel 0' 2>/dev/null
 fi
 
 # The wallpaper. feh, not xsetroot: picom paints the desktop from the _XROOTPMAP_ID

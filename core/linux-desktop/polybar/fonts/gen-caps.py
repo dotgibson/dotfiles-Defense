@@ -6,8 +6,8 @@
 #   a  left end fill     b  left end rim       (a draws with zero advance, b on top)
 #   c  right end fill    d  right end rim
 #
-# One em is the bar's height: a half-circle of radius em/2, its rim RIM units thick
-# (2 px of a 28 px bar). The flat side runs EXT units into the island so no seam shows.
+# One em is the bar's height: a side with corners of radius R (9 px of a 28 px bar, as
+# sketchybar's islands have), its rim RIM units thick (2 px). The flat side runs EXT units into the island so no seam shows.
 # The mark is dotfiles-web's public/logo.svg cut into pieces, because a glyph has one colour
 # and the ring is a gradient. The spacer comes first and is what polybar paints the island's
 # background behind; the pieces have zero advance and reach back over it, so they stack:
@@ -24,22 +24,20 @@ from fontTools.fontBuilder import FontBuilder
 from fontTools.pens.t2CharStringPen import T2CharStringPen
 
 UPM, ASC, DESC = 1000, 800, 200
-R, CY = 500, 300   # radius, and the vertical centre of the em box
+R, HALF, CY = 321, 500, 300   # corner radius, half the bar, and the em box's vertical centre
 RIM = 72           # 2/28 of the em, as POLYBAR_RIM is of POLYBAR_HEIGHT
 EXT = 40
 K = 0.5523         # cubic-Bezier quarter-circle constant
 
 
-def arc(pen, cx, r, side, downward):
-    s = side
-    if downward:
-        segs = [((cx + s * K * r, CY + r), (cx + s * r, CY + K * r), (cx + s * r, CY)),
-                ((cx + s * r, CY - K * r), (cx + s * K * r, CY - r), (cx, CY - r))]
-    else:
-        segs = [((cx + s * K * r, CY - r), (cx + s * r, CY - K * r), (cx + s * r, CY)),
-                ((cx + s * r, CY + K * r), (cx + s * K * r, CY + r), (cx, CY + r))]
-    for a, b, c in segs:
-        pen.curveTo(a, b, c)
+def end(pen, cx, r, side, downward):
+    # from the top edge round to the bottom one (or back): corner, straight side, corner
+    s, v = side, 1 if downward else -1
+    y = CY + v * (HALF - R)        # the first corner's centre; the second is its mirror
+    z = CY - v * (HALF - R)
+    pen.curveTo((cx + s * K * r, y + v * r), (cx + s * r, y + v * K * r), (cx + s * r, y))
+    pen.lineTo((cx + s * r, z))
+    pen.curveTo((cx + s * r, z - v * K * r), (cx + s * K * r, z - v * r), (cx, z - v * r))
 
 
 def glyph(kind, side, adv):
@@ -48,20 +46,21 @@ def glyph(kind, side, adv):
     e = cx - side * EXT
     if kind == "fill":
         r = R - RIM + 12           # tuck under the rim: no hairline between them
-        pen.moveTo((e, CY + r))
-        pen.lineTo((cx, CY + r))
-        arc(pen, cx, r, side, True)
-        pen.lineTo((e, CY - r))
+        h = HALF - R + r
+        pen.moveTo((e, CY + h))
+        pen.lineTo((cx, CY + h))
+        end(pen, cx, r, side, True)
+        pen.lineTo((e, CY - h))
     else:
-        ri = R - RIM
-        pen.moveTo((e, CY + R))
-        pen.lineTo((cx, CY + R))
-        arc(pen, cx, R, side, True)
-        pen.lineTo((e, CY - R))
-        pen.lineTo((e, CY - ri))
-        pen.lineTo((cx, CY - ri))
-        arc(pen, cx, ri, side, False)
-        pen.lineTo((e, CY + ri))
+        h = HALF - RIM
+        pen.moveTo((e, CY + HALF))
+        pen.lineTo((cx, CY + HALF))
+        end(pen, cx, R, side, True)
+        pen.lineTo((e, CY - HALF))
+        pen.lineTo((e, CY - h))
+        pen.lineTo((cx, CY - h))
+        end(pen, cx, R - RIM, side, False)
+        pen.lineTo((e, CY + h))
     pen.closePath()
     return pen.getCharString()
 

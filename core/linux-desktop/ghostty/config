@@ -1,15 +1,19 @@
 # linux-desktop/ghostty/config — Ghostty on the Linux desktop, linked to ~/.config/ghostty/config.
 # A port of dotfiles-MacBook/ghostty/config. i3/term opens Ghostty only in a GL session
-# (SPICE + VirGL); over xrdp it opens Alacritty with the same look.
+# (SPICE + VirGL) or on a box that asks for it; over xrdp it opens Alacritty with the same look.
 #
 # Dropped from the Mac file, with the reason:
 #   macos-*              macOS only
 #   background-blur      Ghostty blurs only under KDE on Linux; picom-gl.conf blurs here
-#   custom-shader        space.glsl animates every frame — too much for a shared iGPU
-#                        through VirGL. Copy it from dotfiles-MacBook to try it.
 #   toggle_quick_terminal / quick-terminal-*  Wayland-only on Linux; i3's alt-space
 #                        scratchpad is the drop-down terminal instead
 #   cmd+shift+p          no Cmd key; Ghostty's default ctrl+shift+p is the palette
+# Changed:
+#   custom-shader-animation  the stars stand still. Moving, they redraw every frame: two of
+#                        a VM's four cores without a GPU, and a shared iGPU through VirGL.
+#   window-padding-*     in points, so 10 is 13px here at 96 DPI. That puts the text about as
+#                        far inside the ring as the Mac's 12 does (10-15px; the Mac's is 12,
+#                        and the rest is what whole columns leave over)
 theme = TokyoNight Storm
 background-opacity = 0.75
 
@@ -23,11 +27,15 @@ cursor-style = bar
 cursor-style-blink = true
 mouse-hide-while-typing = true
 
+custom-shader = shaders/space.glsl
+custom-shader-animation = false
+
 window-decoration = false
+gtk-custom-css = ring.css
 window-save-state = always
 confirm-close-surface = false
-window-padding-x = 12
-window-padding-y = 12
+window-padding-x = 10
+window-padding-y = 10
 window-padding-balance = true
 unfocused-split-opacity = 0.85
 
