@@ -97,9 +97,9 @@ bindsym $mod+d workspace back_and_forth
 # alt-enter: a terminal — Ghostty when the session has GL, Alacritty when not (i3/term)
 bindsym $mod+Return exec ~/.config/i3/term
 # alt-space: the drop-down terminal — the twin of Ghostty's toggle_quick_terminal
-bindsym $mod+space [class="^(dropdown|com\.dotgibson\.dropdown)$"] scratchpad show
-for_window [class="^(dropdown|com\.dotgibson\.dropdown)$"] floating enable, resize set 100 ppt 45 ppt, move position 0 px 44 px, move scratchpad
-exec --no-startup-id ~/.config/i3/term --dropdown
+# (i3/term toggles it, and starts it on the first press)
+bindsym $mod+space exec --no-startup-id ~/.config/i3/term --dropdown
+for_window [class="^(dropdown|com\.dotgibson\.dropdown)$"] floating enable, resize set 100 ppt 45 ppt, move position 0 px 44 px, move scratchpad, scratchpad show
 # alt-/: app launcher (Raycast's place on the Mac)
 bindsym $mod+slash exec --no-startup-id rofi -show drun
 

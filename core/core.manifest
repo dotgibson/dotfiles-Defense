@@ -69,6 +69,7 @@ zsh/completions/_keep
 zsh/completions/_maint-install
 zsh/completions/_maint-log
 zsh/completions/_maint-noargs
+zsh/completions/_maint-run
 zsh/completions/_mkbak
 zsh/completions/_mkcd
 zsh/completions/_openv
@@ -163,6 +164,8 @@ tmux/scripts/tmux-scratch.sh
 tmux/scripts/tmux-sesh.sh
 # ── maintenance runner (invoked by the scheduler 55-maint.zsh installs) ───────
 maint/dotfiles-maint.sh
+maint/dotfiles-release.sh  # install a newer dotfiles release, or undo one (maint-run --undo)
+maint/mason-upgrade.lua    # upgrade the editor tools Mason installed
 # ── upstream-sync runner (invoked by the `gsync` function in zsh/20-aliases.zsh,
 #    which resolves this path relative to itself — like maint/ above) ──────────
 .bin/sync-upstream.sh

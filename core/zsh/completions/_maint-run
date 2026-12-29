@@ -1,0 +1,3 @@
+#compdef maint-run
+# Completion for Core's `maint-run` (zsh/55-maint.zsh).
+_arguments '--undo[put back the dotfiles release the last automatic update replaced]'

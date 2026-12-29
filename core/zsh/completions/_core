@@ -55,7 +55,8 @@ _core() {
     case "${words[1]}" in
     install) _maint-install ;;
     log) _maint-log ;;
-    run | status | uninstall) _maint-noargs ;;
+    run) _maint-run ;;
+    status | uninstall) _maint-noargs ;;
     *) _message 'unknown core maint subcommand' ;;
     esac
     ;;
