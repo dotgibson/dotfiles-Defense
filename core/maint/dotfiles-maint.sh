@@ -10,10 +10,17 @@
 # `up`, unless you explicitly opt in AND this box's OS repo declares that unattended
 # upgrades are sane for it (Arch, Gentoo and Kali declare no MAINT_UNATTENDED_UPGRADE).
 #
+# `maint-install --auto` is that opt-in, kept in ~/.config/dotfiles/auto-update. With it, every
+# run (the scheduled one and `maint-run`) first installs a newer dotfiles release if there is
+# one (dotfiles-release.sh), then does everything below, system packages included.
+#
 # Env knobs (set in the scheduler unit or your shell before a manual run):
+#   MAINT_RELEASE=0          # 1 = first install a newer dotfiles release (1 under --auto)
 #   MAINT_SYSTEM_UPGRADE=0   # 1 = also apply system pkgs, where the OS repo declares it
+#                            #     (1 under --auto)
 #   ZPLUGINDIR=~/.local/share/zsh/plugins
 #   MAINT_NVIM_TIMEOUT=600    MAINT_BREW_TIMEOUT=900    MAINT_TS_TIMEOUT=300
+#   MAINT_MASON_TIMEOUT=2700 # seconds upgrading Mason's tools may block, all together
 #   MAINT_RUSTUP_TIMEOUT=600 # seconds `rustup update` may block
 #   MAINT_MISE_TIMEOUT=2700  # seconds EACH mise step may block (source builds — see below)
 #   MAINT_GIT_TIMEOUT=300    # seconds EACH zsh-plugin git fetch/pull may block
@@ -55,9 +62,14 @@ export PATH="$HOME/.local/bin:${CARGO_HOME:-$HOME/.cargo}/bin${PATH:+:$PATH}:/us
 # v4: plugins are DATA (under $XDG_DATA_HOME), no longer in the $ZDOTDIR config tree.
 : "${ZPLUGINDIR:=${XDG_DATA_HOME}/zsh/plugins}"
 : "${MAINT_ENABLED:=1}"
-: "${MAINT_SYSTEM_UPGRADE:=0}"
+# The operator's standing opt-in. The file's presence is the switch; an explicit env knob wins.
+_auto=0
+[[ -f "$XDG_CONFIG_HOME/dotfiles/auto-update" ]] && _auto=1
+: "${MAINT_RELEASE:=$_auto}"
+: "${MAINT_SYSTEM_UPGRADE:=$_auto}"
 : "${MAINT_NVIM_TIMEOUT:=600}"
 : "${MAINT_TS_TIMEOUT:=300}" # seconds the headless TS parser update may block (see below)
+: "${MAINT_MASON_TIMEOUT:=2700}" # several tools can be due at once, and some compile
 : "${MAINT_BREW_TIMEOUT:=900}"
 # Deliberately the largest knob here, because a mise step is the one that COMPILES.
 # On musl (Alpine) mise defaults `all_compile` to true — every precompiled runtime it
@@ -108,7 +120,9 @@ LOCK="${XDG_RUNTIME_DIR:-/tmp}/dotfiles-maint.lock"
 mkdir -p "$LOG_DIR"
 
 # ── single-instance lock (mkdir is atomic) ───────────────────────────────────
-if ! mkdir "$LOCK" 2>/dev/null; then
+# A run that has just installed a new release restarts as the new version of this file while
+# still holding the lock it took (the release step below), so it must not try to take it twice.
+if [[ "${MAINT_RESTARTED:-0}" != 1 ]] && ! mkdir "$LOCK" 2>/dev/null; then
   echo "$(date '+%F %T')  another run holds the lock ($LOCK) — exiting" >>"$LOG"
   exit 0
 fi
@@ -438,7 +452,26 @@ _mise_upgrade_installed() {
   done
 }
 
-log "═══════════ dotfiles-maint start ($(uname -s) $(hostname 2>/dev/null)) ═══════════"
+_here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+# ── the dotfiles themselves: install a newer release, if there is one ─────────
+# FIRST, so the rest of the run is the new release's. DOTFILES_OFFLINE is the engagement-box
+# switch the editor already honours; a box that sets it stays on the release it has.
+if [[ "${MAINT_RESTARTED:-0}" != 1 ]]; then
+  log "═══════════ dotfiles-maint start ($(uname -s) $(hostname 2>/dev/null)) ═══════════"
+  if [[ "$MAINT_RELEASE" == 1 && "${DOTFILES_OFFLINE:-0}" != 1 ]]; then
+    # No _to here: the script bounds each of its own steps, and killing it between the move
+    # and the relink would leave the box half updated.
+    step "dotfiles: newest release" bash "$_here/dotfiles-release.sh" update
+    if [[ -f "$LOG_DIR/release-changed" && -f "$_here/dotfiles-maint.sh" ]]; then
+      rm -f "$LOG_DIR/release-changed"
+      log "restarting as the new release's dotfiles-maint.sh"
+      # exec keeps this process and skips the EXIT trap, so the lock stays held.
+      MAINT_RESTARTED=1 exec bash "$_here/dotfiles-maint.sh"
+    fi
+  fi
+fi
+unset MAINT_RESTARTED
 
 # ── Homebrew ──────────────────────────────────────────────────────────────────
 # `have brew` is the whole test. The two Homebrew prefixes this used to probe by
@@ -656,6 +689,10 @@ if have nvim; then
     -c 'lua __maint_try("MasonUpdate", function() require("mason"); vim.cmd("MasonUpdate") end)' \
     -c 'lua local f = _G.__maint_fail; if f == nil or #f > 0 then io.stderr:write("maint: neovim: " .. (f and table.concat(f, " | ") or "the setup -c never ran") .. "\n"); vim.cmd("cq") end' \
     "+qa!"
+
+  # MasonUpdate above refreshes Mason's catalogue and upgrades nothing. A session of its own,
+  # so a slow tool build cannot use up the time the plugins and parsers get.
+  step "neovim: upgrade Mason's tools" _to "$MAINT_MASON_TIMEOUT" nvim --headless -S "$_here/mason-upgrade.lua"
 fi
 
 # ── System packages: refresh the shell-nudge cache (NON-ROOT count) ───────────
@@ -763,6 +800,11 @@ if [[ "$MAINT_SYSTEM_UPGRADE" == 1 ]]; then
         # no PKG_ASSUME_YES (Arch, Gentoo, Alpine) is exactly the empty case.
         _yes_argv=()
         [[ -n "$_yes" ]] && _yes_argv=("$_yes")
+        # What only an UNATTENDED upgrade needs. dpkg stops to ask about a config file you
+        # edited, and with nobody there it fails and leaves the package half installed.
+        _un="$(cap PKG_UNATTENDED_ARGS)"
+        # shellcheck disable=SC2206  # deliberate word-split: the declared value is arguments
+        _un_argv=($_un)
         if [[ -n "$_pre" ]]; then
           # shellcheck disable=SC2086  # deliberate word-split: a declared value IS a command
           _priv_decl $_pre
@@ -770,7 +812,8 @@ if [[ "$MAINT_SYSTEM_UPGRADE" == 1 ]]; then
         fi
         # shellcheck disable=SC2086  # same deliberate split
         _priv_decl $_up
-        step "system: upgrade" "${PRIV_ARGV[@]}" ${_yes_argv[@]+"${_yes_argv[@]}"}
+        # KEEP THIS ARGUMENT ORDER: zsh/55-maint.zsh's sudo rule allows exactly these words.
+        step "system: upgrade" "${PRIV_ARGV[@]}" ${_un_argv[@]+"${_un_argv[@]}"} ${_yes_argv[@]+"${_yes_argv[@]}"}
         # THE STAGED HOST: under PROVISIONER=atomic the step above ran `rpm-ostree upgrade`
         # exactly as declared, and the box is unchanged until PKG_APPLY (a reboot). Unattended
         # means STAGE ONLY — this runner prints the verb and never runs it; the operator does.

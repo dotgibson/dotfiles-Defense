@@ -124,6 +124,11 @@ PKG_PENDING_MATCH=^[a-zA-Z0-9][^ ]*[[:space:]]
 # distro that half-upgrades unattended is how you get a box that will not boot).
 MAINT_UNATTENDED_UPGRADE=1
 
+# Extra arguments for PKG_UPGRADE in that unattended run, for a question the manager would
+# otherwise stop on. dnf has none; Debian needs dpkg told to keep the config files you edited:
+#
+#   PKG_UNATTENDED_ARGS=-o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold
+
 # ── the non-mutable host (docs/archive/NON-MUTABLE-HOST-PROPOSAL.md §4, #1004) ────────────────────
 # Four OPTIONAL keys the validator accepts. They let a declaration for an atomic (bootc,
 # Silverblue), transactional (MicroOS, Aeon) or declarative (NixOS) host be written

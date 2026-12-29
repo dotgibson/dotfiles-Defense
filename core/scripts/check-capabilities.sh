@@ -162,12 +162,15 @@ CAP_REQUIRED=(
 #                        must be true. Kali does not declare it (engagement boxes are
 #                        updated by hand between ops); Arch and Gentoo do not either
 #                        (a rolling distro that half-upgrades unattended is a broken box).
+#   PKG_UNATTENDED_ARGS  extra arguments for PKG_UPGRADE when the runner applies it. For what
+#                        the manager would otherwise stop and ask: dpkg's "keep your config
+#                        file?" fails with nobody there and leaves the package half installed.
 CAP_OPTIONAL=(
   TOOLS_OPTIN
   PKG_ASSUME_YES PKG_UPGRADE_PRE PKG_CLEANUP PKG_UPGRADE_PARTIAL
   PKG_COUNT_REFRESH PKG_COUNT_EXIT_TRUSTED
   PKG_PENDING_MATCH PKG_PENDING_FIELD PKG_PENDING_FS
-  SCHEDULER_UNIT_DIR MAINT_UNATTENDED_UPGRADE
+  SCHEDULER_UNIT_DIR MAINT_UNATTENDED_UPGRADE PKG_UNATTENDED_ARGS
   PROVISIONER PKG_APPLY
   PKG_APPLY_PENDING PKG_APPLY_PENDING_EXIT
   PKG_UNLISTED_TOOLS

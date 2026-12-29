@@ -750,8 +750,8 @@ core() {
     (($#)) && shift
     if [[ "$msub" == (""|-h|--help|help) ]]; then
       _core_help "core maint <${(j:|:)_CORE_MAINT_SUBCMDS}>" \
-        "install [HH:MM]  schedule the daily safe-update job (24h, default 13:00)" \
-        "run              run the daily maintenance job now, in the foreground" \
+        "install [HH:MM]  schedule the daily safe-update job (24h, default 13:00); --auto also installs new releases" \
+        "run              run the daily maintenance job now, in the foreground; --undo puts back the last release" \
         "log [N|-f]       show the last N maintenance-log lines (default 50), or follow" \
         "status           when the job next runs / is it enabled" \
         "uninstall        remove the scheduled maintenance job"
@@ -2871,8 +2871,8 @@ _core_help_render() {
     "core-whatsnew|what changed in Core since this box last looked (--full for the prose, --all for every release)"
     "core-status|is this box current: version, provenance, live layers, core/ integrity"
     "gsync|push this repo's vendored core/ subtree back upstream to dotfiles-core"
-    "maint-install [HH:MM]|schedule the daily safe-update job"
-    "maint-run|run daily maintenance now"
+    "maint-install [--auto] [HH:MM]|schedule the daily safe-update job"
+    "maint-run [--undo]|run daily maintenance now"
     "maint-log [-f]|view (or follow) the maintenance log"
     "maint-status|when the job next runs / is it enabled"
     "maint-uninstall|remove the scheduled maintenance job"

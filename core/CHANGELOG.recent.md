@@ -5,10 +5,40 @@ wholesale, `scripts/release.sh` runs that generator on every release, and
 `scripts/audit-core.sh` §9e fails when this file is not byte-identical to a fresh
 render. To fix a conflict or a stray edit, re-run the generator — never patch it.
 
-The last 8 released sections of `CHANGELOG.md` (v7.24.0 … v7.19.0), vendored into every OS repo's
+The last 8 released sections of `CHANGELOG.md` (v7.25.0 … v7.20.0), vendored into every OS repo's
 `core/` by `core.vendor` so `core whatsnew` can answer offline. The full changelog is
 repo-meta and stays upstream:
 [dotgibson/dotfiles-core/CHANGELOG.md](https://github.com/dotgibson/dotfiles-core/blob/main/CHANGELOG.md).
+
+## [v7.25.0] - 2026-12-29
+
+### Added
+
+- **A box can keep itself up to date** (`maint-install --auto`, `maint/dotfiles-release.sh`).
+  Every day it installs the newest published release of its dotfiles, if there is one, then
+  runs the usual maintenance and upgrades system packages, whether or not there was a release.
+  A release that stops the shell from starting is put back by itself; `maint-run --undo` puts
+  one back by hand. Off by default. System packages stay manual where the OS repo does not
+  allow unattended upgrades (Kali, Arch, Gentoo, Alpine, NixOS, openSUSE Tumbleweed and
+  MicroOS). Where it does, `--auto` adds a sudo rule for exactly those upgrade commands. New
+  packages in a release still need `./bootstrap.sh`, and the shell says so.
+- **`PKG_UNATTENDED_ARGS`**, an optional capability: extra arguments for the unattended system
+  upgrade, so Debian can tell dpkg to keep edited config files instead of stopping to ask.
+
+### Fixed
+
+- **The Linux lock screen hides the desktop** (`linux-desktop/picom/`). picom treated i3lock as
+  an unfocused window and made it 5% see-through, so open windows and their text showed
+  behind it. It is solid now, up to the corners of the screen.
+- **The Linux drop-down terminal no longer uses the CPU while hidden** (`linux-desktop/i3/`).
+  It started at login, and a Ghostty window hidden before it was ever shown keeps repainting:
+  without a GPU, about half of what a visible terminal costs, all day. The first `alt-space`
+  starts it now, so that one press takes a moment longer.
+- **Ghostty's stars stand still on Linux** (`linux-desktop/ghostty/shaders/space.glsl`). They
+  were meant to, but every redraw moved them to a new place, so they jumped while typing.
+- **`maint-run` upgrades the tools Mason installed in Neovim** (`maint/mason-upgrade.lua`). It
+  only refreshed Mason's catalogue, so language servers and formatters stayed at the version
+  they were first installed at.
 
 ## [v7.24.0] - 2026-12-28
 
@@ -247,37 +277,3 @@ repo-meta and stays upstream:
   first (`?1047l`, a no-op on a healthy pane).
 - **starship: the Kali dragon no longer touches the user name.** The glyph draws wider
   than its cell and swallowed the one space after it; `[os.symbols] Kali` now has two.
-
-## [v7.19.0] - 2026-12-11
-
-### Added
-
-- **`make fleet-health`** (`scripts/fleet-health.sh`): one live table of every fleet repo
-  (the vendoring fleet plus Core, Windows, htpx, dotfiles-nvim and dotfiles-web) with its
-  release, vendored Core vs the latest Core release, the CI verdict on the head of `main`
-  (every check run on that commit folded into passing / failing / pending), and its open
-  PRs, open issues and stale issues (untouched for 30 days, `--stale-days N`). Reads
-  everything from the GitHub API through `gh`, so it needs no cloned fleet and runs in a few
-  seconds. Exits 1 when a repo is failing CI or behind Core. The terminal twin of
-  dotfiles-web's `/status` board, which reads the same signals the same way.
-
-### Changed
-
-- **The editor moves to dotfiles-nvim v1.1.0** (`nvim.lock`, was v1.0.0). On Neovim 0.13,
-  `<Esc>` also clears built-in multicursors, put text flashes like yanked text, and
-  `scrolloffpad=1` holds the `scrolloff` margin at end of file; on every version, fzf-lua is
-  the `vim.ui.select` provider (lazy-loaded, skipped when `fzf` is absent). Every 0.13 feature
-  is version-gated, so the fleet floor stays Neovim 0.12. Also carries the editor gate's
-  async-`:checkhealth` fix and no undo file for secret-bearing buffers
-  ([dotfiles-nvim v1.1.0](https://github.com/dotgibson/dotfiles-nvim/releases/tag/v1.1.0)).
-
-### Fixed
-
-- **`verify-atuin-guard.sh` measures again on atuin 18.24.0 and later** (#1308, #1309).
-  atuin 18.24.0 (upstream #4380) moved its default data dir to `~/.atuin/data`, falling back
-  to `$XDG_DATA_HOME/atuin` only when that dir already exists. The detector's fresh sandbox
-  had none, so the seed DB landed where the script never looked and every scheduled run of
-  both premises reported `unmeasurable`. The sandbox now pre-creates the legacy data dir, and
-  a seed that lands under `~/.atuin/data` anyway is named as such. `bench-atuin-daemon.sh`
-  had the same hole (it would have skipped silently) and gets the same fix. The daemon socket
-  default does not depend on the data dir, so `_core_atuin_daemon_guard` is unaffected.

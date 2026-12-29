@@ -596,6 +596,19 @@ _core_relink_nudge() {
 }
 if ((CORE_RELINK_NUDGE)) && [[ -t 1 ]]; then _core_relink_nudge; fi
 
+# An automatic update moved the dotfiles, but the release also changed the package list, and
+# installing packages is the full bootstrap's job. maint/dotfiles-release.sh writes the note
+# (one command per line), and a full ./bootstrap.sh removes it.
+_maint_pending_nudge() {
+  emulate -L zsh
+  local f="${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles-maint/bootstrap-pending" cmd
+  [[ -s "$f" ]] || return 0
+  while IFS= read -r cmd; do
+    print -r -- "󰏗 the last dotfiles update has new packages: run $cmd"
+  done <"$f"
+}
+if ((CORE_RELINK_NUDGE)) && [[ -t 1 ]]; then _maint_pending_nudge; fi
+
 # ══════════════════════════════════════════════════════════════════════════════
 # up — apply updates. INTERACTIVE by design, and now a DISPATCHER: the verb is Core's
 # so every machine has the same muscle memory, but what it runs is resolved through
@@ -855,6 +868,6 @@ up() {
 # that distro's repo — NOT in this portable file, and NOT on shell start:
 #   • Fedora : dnf-automatic  (set apply_updates=yes; security-only is the sane default)
 #   • Debian : unattended-upgrades  (security pocket only)
-#   • any    : a systemd timer running `up -y`  (weekly, with Persistent=true)
+#   • any    : `maint-install --auto`  (daily; applies only where the OS repo allows it)
 #   • Arch / Gentoo : DON'T. Update them by hand with `up`.
 #   • Kali   : DON'T auto-apply on an engagement box — pin versions, update between ops.

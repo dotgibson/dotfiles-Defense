@@ -915,7 +915,7 @@ blib_wire_summary() {
 # No readable core.lock (Core itself, an unsynced checkout): nothing to compare against,
 # so no stamp. Returns 0 either way — a stamp is a record, never a reason to fail a run.
 blib_write_relink_stamp() {
-  local dotfiles="$1" mode="$2" lock line k v sha="" tag="" ver="" libver="" dir stamp tmp body old
+  local dotfiles="$1" mode="$2" lock line k v sha="" tag="" ver="" libver="" dir stamp tmp body old pend
   lock="$dotfiles/core.lock"
   [[ -r "$lock" ]] || return 0
   # Physical path: the zsh reader derives the checkout from a :A-resolved symlink, so a
@@ -924,6 +924,13 @@ blib_write_relink_stamp() {
   if _blib_dry; then
     blib_say "(dry run) would stamp this host's relink"
     return 0
+  fi
+  # An automatic update that needed this full run left a note asking for it; this was it.
+  pend="${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles-maint/bootstrap-pending"
+  if [[ "$mode" == full && -s "$pend" ]]; then
+    body="$(grep -vxF "$dotfiles/bootstrap.sh" "$pend")"
+    printf '%s' "${body:+$body
+}" >"$pend"
   fi
   while IFS= read -r line || [[ -n "$line" ]]; do
     case "$line" in \#* | "") continue ;; esac

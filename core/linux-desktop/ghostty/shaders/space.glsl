@@ -1,5 +1,8 @@
 // linux-desktop/ghostty/shaders/space.glsl — the Mac's star field, a copy of
 // dotfiles-MacBook/ghostty/shaders/space.glsl. Change it there first, then here.
+// One line differs: the clock is stopped. With `custom-shader-animation = false` Ghostty
+// still passes the current time on every redraw, so each key or cursor blink made the
+// stars jump to a new place.
 #define LAYERS        3
 #define DENSITY       20.0
 #define STAR_SIZE     0.06
@@ -38,7 +41,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     // center the UV so origin is middle of screen
     vec2 centeredUV = (uv - 0.5) * vec2(aspect, 1.0);
 
-    float t = iTime;
+    float t = 8.0; // the Mac: iTime
     float brightness = 0.0;
 
     for (int i = 0; i < LAYERS; i++) {

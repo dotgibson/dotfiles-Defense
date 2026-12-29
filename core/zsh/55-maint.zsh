@@ -8,7 +8,10 @@
 #   • else (Alpine/Gentoo OpenRC, etc.) → a crontab line
 #
 #   maint-install [HH:MM]   install + enable (default 13:00)
+#   maint-install --auto    ...and install new dotfiles releases and system packages too
+#   maint-install --no-auto stop doing that, keep the rest
 #   maint-run               run it now, in the foreground
+#   maint-run --undo        put back the dotfiles release the last update replaced
 #   maint-log [N|-f]        show last N log lines (default 50), or follow
 #   maint-status            when does it next run / is it enabled
 #   maint-uninstall         remove the schedule
@@ -436,12 +439,128 @@ _maint_unit_needs_refresh() {
   return 1
 }
 
+# ── automatic updates (maint-install --auto) ─────────────────────────────────
+# One file is the switch, and the runner reads it itself, so the scheduled run and `maint-run`
+# behave the same and the unit's strictly-parsed shape does not change. It records the sudo
+# rule that came with it, because /etc/sudoers.d is often unreadable without root.
+typeset -g _MAINT_AUTO="${XDG_CONFIG_HOME:-$HOME/.config}/dotfiles/auto-update"
+
+# _maint_sudo_rule — the sudoers text that lets the runner upgrade packages without a password,
+# or nothing where it needs no rule (brew) or may not upgrade (no MAINT_UNATTENDED_UPGRADE).
+#
+# IT ALLOWS THE EXACT COMMANDS THE RUNNER RUNS, arguments included, and nothing else: `apt-get
+# full-upgrade -y`, never `apt-get`, which would be root for the asking. So the words here must
+# match the runner's (maint/dotfiles-maint.sh, "system: upgrade") one for one. A word sudoers
+# would read as a pattern is refused rather than escaped, since a pattern allows more than it
+# says. Returns 1, with the reason in REPLY, when no safe rule can be written.
+_maint_sudo_rule() {
+  emulate -L zsh
+  setopt local_options extended_glob
+  local key verb bin w line rule='' yes un
+  local -a argv
+  REPLY=''
+  [[ -n "$(_core_cap MAINT_UNATTENDED_UPGRADE)" ]] || return 0
+  yes="$(_core_cap PKG_ASSUME_YES)"
+  un="$(_core_cap PKG_UNATTENDED_ARGS)"
+  for key in PKG_UPGRADE_PRE PKG_UPGRADE PKG_CLEANUP; do
+    verb="$(_core_cap $key)"
+    [[ -n "$verb" ]] || continue
+    argv=(${=verb})
+    [[ "$argv[1]" == sudo ]] || continue
+    shift argv
+    [[ $key == PKG_UPGRADE ]] && argv+=(${=un})
+    [[ $key == PKG_UPGRADE_PRE ]] || argv+=($yes)
+    # Only the system's own directories: a name found first in ~/.local/bin would hand root
+    # to a file you can write.
+    bin="$(path=(/usr/sbin /usr/bin /sbin /bin); whence -p -- "$argv[1]")"
+    if [[ -z "$bin" ]] || ((${#argv} < 2)); then
+      REPLY="cannot write a safe rule for: $verb"
+      return 1
+    fi
+    line="$bin"
+    for w in "${(@)argv[2,-1]}"; do
+      if [[ "$w" != [A-Za-z0-9/_.+:=,@%-]## ]]; then
+        REPLY="cannot write a safe rule for: $verb"
+        return 1
+      fi
+      w="${w//:/\\:}" w="${w//=/\\=}" w="${w//,/\\,}"
+      line+=" $w"
+    done
+    rule+="#$UID ALL=(root) NOPASSWD: $line"$'\n'
+  done
+  REPLY="$rule"
+}
+
+_maint_auto_on() {
+  emulate -L zsh
+  local REPLY line rule='' f=/etc/sudoers.d/dotfiles-maint-$UID tmp record=''
+  if _maint_sudo_rule; then
+    rule="$REPLY"
+  else
+    _core_err "maint-install: $REPLY"
+    return 1
+  fi
+  if [[ -n "$rule" ]]; then
+    print -r -- "The daily run has nobody to type a password, so this adds a sudo rule ($f)"
+    print -r -- "that lets your account run exactly these without one:"
+    for line in ${(f)rule}; do print -r -- "  ${line#*NOPASSWD: }"; done
+    tmp="$(mktemp)" || return 1
+    print -r -- "# Written by maint-install --auto; removed by maint-install --no-auto." >"$tmp"
+    print -rn -- "$rule" >>"$tmp"
+    # visudo first: a file with a mistake in it can stop sudo working at all.
+    if ! sudo visudo -cqf "$tmp" || ! sudo install -o 0 -g 0 -m 0440 "$tmp" "$f"; then
+      rm -f "$tmp"
+      _core_err "maint-install: the sudo rule was not added, so automatic updates are still off"
+      return 1
+    fi
+    rm -f "$tmp"
+    record="sudoers=$f"$'\n'"$rule"
+  fi
+  mkdir -p "${_MAINT_AUTO:h}" && print -r -- "# maint-install --auto; delete with: maint-install --no-auto
+$record" >"$_MAINT_AUTO" || return 1
+  _core_ok "automatic updates on: new dotfiles releases, then the daily maintenance"
+  if [[ -n "$(_core_cap MAINT_UNATTENDED_UPGRADE)" ]]; then
+    _core_ok "system packages: upgraded in the same run"
+  else
+    _core_hint "system packages stay manual: this OS repo does not allow unattended upgrades, so keep running \`up\`"
+  fi
+  # A user timer runs only while you are logged in, unless your account lingers.
+  if [[ "$(_maint_scheduler)" == systemd ]] && (($+commands[loginctl])); then
+    loginctl enable-linger 2>/dev/null </dev/null || sudo loginctl enable-linger "$USER" ||
+      _core_hint "it will run only while you are logged in; to change that: sudo loginctl enable-linger $USER"
+  fi
+}
+
+_maint_auto_off() {
+  emulate -L zsh
+  local f
+  [[ -f "$_MAINT_AUTO" ]] || return 0
+  f="$(sed -n 's/^sudoers=//p' "$_MAINT_AUTO")"
+  # Only ever the one file this wrote, whatever the record says.
+  if [[ "$f" == /etc/sudoers.d/dotfiles-maint-$UID ]] && ! sudo rm -f "$f"; then
+    _core_err "could not remove the sudo rule $f, so automatic updates are still on"
+    return 1
+  fi
+  rm -f "$_MAINT_AUTO"
+  _core_ok "automatic updates off"
+}
+
 maint-install() {
   emulate -L zsh
-  _core_wants_help "$1" && { _core_help "maint-install [HH:MM]" "schedule the daily safe-update job (24h, default 13:00)"; return 0; }
+  _core_wants_help "$1" && { _core_help "maint-install [--auto|--no-auto] [HH:MM]" "schedule the daily safe-update job (24h, default 13:00); --auto also installs new dotfiles releases and system packages"; return 0; }
+  local auto=''
+  if [[ "$1" == --auto || "$1" == --no-auto ]]; then
+    auto="$1"
+    shift
+  fi
+  # Turning it off is not a reason to rewrite the schedule.
+  if [[ "$auto" == --no-auto && -z "$1" ]]; then
+    _maint_auto_off
+    return
+  fi
   local when="${1:-13:00}"
   if [[ "$when" != <0-23>:<0-59> ]]; then
-    _core_usage "maint-install [HH:MM]   (24h, e.g. 13:00)"
+    _core_usage "maint-install [--auto|--no-auto] [HH:MM]   (24h, e.g. 13:00)"
     return 1
   fi
   local hh="${when%%:*}" mm="${when##*:}"
@@ -493,7 +612,7 @@ EOF
     systemctl --user enable --now dotfiles-maint.timer
     _core_ok "systemd user timer installed for $when — next runs:"
     systemctl --user list-timers dotfiles-maint.timer --no-pager 2>/dev/null
-    _core_hint "headless/server box you're not always logged into? run: loginctl enable-linger $USER"
+    [[ "$auto" == --auto ]] || _core_hint "headless/server box you're not always logged into? run: loginctl enable-linger $USER"
     ;;
   launchd)
     local plist
@@ -568,10 +687,21 @@ EOF
     return 1
     ;;
   esac
+  case "$auto" in
+  --auto) _maint_auto_on ;;
+  --no-auto) _maint_auto_off ;;
+  esac
 }
 
 maint-run() {
-  _core_wants_help "$1" && { _core_help "maint-run" "run the daily maintenance job now, in the foreground"; return 0; }
+  _core_wants_help "$1" && { _core_help "maint-run [--undo]" "run the daily maintenance job now, in the foreground; --undo puts back the dotfiles release the last automatic update replaced"; return 0; }
+  if [[ "$1" == --undo ]]; then
+    /usr/bin/env bash "${_MAINT_SH:h}/dotfiles-release.sh" undo
+    return
+  elif [[ -n "$1" ]]; then
+    _core_usage "maint-run [--undo]"
+    return 1
+  fi
   echo "running $_MAINT_SH ..."
   /usr/bin/env bash "$_MAINT_SH"
 }
@@ -631,6 +761,16 @@ maint-status() {
   cron) crontab -l 2>/dev/null | grep -F "# dotfiles-maint" || echo "no cron entry" ;;
   *) echo "no scheduler" ;;
   esac
+  if [[ -f "$_MAINT_AUTO" ]]; then
+    echo "automatic updates: on"
+    # The rule allows exact commands, so an OS repo that changes its upgrade command outdates it.
+    local REPLY
+    if _maint_sudo_rule && [[ -n "$REPLY" && "$(<"$_MAINT_AUTO")"$'\n' != *"$REPLY"* ]]; then
+      _core_hint "the upgrade commands have changed since, so system packages are not upgraded; re-run: maint-install --auto"
+    fi
+  else
+    echo "automatic updates: off (maint-install --auto turns them on)"
+  fi
   # Both causes are fixed by re-running maint-install, but they mean different things:
   # say which, or the operator reads "stale unit" and never learns their repo moved.
   if _maint_unit_needs_refresh; then
@@ -659,6 +799,7 @@ maint-status() {
 # so a script driving this notices; both name --links-only, which is the actual remedy.
 maint-uninstall() {
   _core_wants_help "$1" && { _core_help "maint-uninstall" "remove the scheduled maintenance job"; return 0; }
+  _maint_auto_off || return 1
   case "$(_maint_scheduler)" in
   systemd)
     systemctl --user disable --now dotfiles-maint.timer 2>/dev/null
