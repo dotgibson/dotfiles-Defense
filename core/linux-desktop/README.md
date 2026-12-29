@@ -61,6 +61,8 @@ Files under `~/.config/dotfiles/`, one value each; press `alt-shift-r` after a c
 | `desktop-dpi` | `120` = 125%, `144` = 150%, `192` = 200% | `DOTFILES_DESKTOP_DPI` |
 | `desktop-resolution` | `1920x1080`, or `auto` for the display's preferred mode | `DOTFILES_DESKTOP_RES` |
 | `desktop-wallpaper` | a path to a picture; default is the distro's own, or one drawn from the palette | — |
+| `desktop-logo` | `dotgibson` for the dotgibson mark at the left of the bar; default is the distro's logo | — |
+| `desktop-terminal` | `ghostty` or `alacritty`; default is by GL, as in the table above | — |
 
 ## Why these choices
 
@@ -75,10 +77,11 @@ Files under `~/.config/dotfiles/`, one value each; press `alt-shift-r` after a c
 `polybar/config.ini` follows [`desktop/PARITY.shared.md`][parity]: three islands, the same
 modules in the same order, the same colours and load thresholds. Where it differs:
 
-- **deliberate:** the distro's logo; battery only when one exists; the power menu is
+- **deliberate:** the distro's logo, or the dotgibson mark; battery only when one exists; the power menu is
   lock · logout · restart · shutdown (no sleep on a VM); no caffeinate.
 - **gap:** polybar bars do not shrink to their content, so each bar is transparent and only
   bounds the space its island may use. The modules paint the island, and the rounded ends
-  are glyphs from `polybar/fonts/dotgibson-caps.otf` (`gen-caps.py` writes it).
+  are glyphs from `polybar/fonts/dotgibson-caps.otf` (`gen-caps.py` writes it), as is the
+  dotgibson mark.
 
 [parity]: https://github.com/dotgibson/dotfiles-core/blob/main/desktop/PARITY.shared.md

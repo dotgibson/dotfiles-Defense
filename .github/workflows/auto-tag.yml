@@ -83,7 +83,7 @@ jobs:
     # points at today" decides what executes with push access to this repo. dotfiles-Windows
     # already pins this same caller for this same reason (RELEASE-STRATEGY.md, auto-tag row).
     # Renovate bumps the SHA; the trailing comment is the human-readable version.
-    uses: dotgibson/dotfiles-core/.github/workflows/auto-tag-call.yml@747664e53872cc288f85af8a8421a92b6031ca91 # v7.22.1
+    uses: dotgibson/dotfiles-core/.github/workflows/auto-tag-call.yml@0bcd7771a462062a371e80d6629713227e86f11d # v7.23.0
     # `inputs` is empty on a push event, so this reads `patch` there and the chosen
     # component on a dispatch. One caller, both flows.
     with:

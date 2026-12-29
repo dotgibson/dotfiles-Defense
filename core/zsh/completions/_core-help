@@ -3,7 +3,7 @@
 # OPTIONAL filter word that narrows the cheat sheet to matching rows — so complete that
 # with the verbs/sections core-help knows about (mirrors the rows in functions.zsh).
 local -a _ch_terms=(
-  mkcd cdup extract mkbak fcd serve please fif fbr
+  mkcd cdup extract mkbak fcd serve keep please fif fbr
   up update-check gsync maint-install maint-run maint-log maint-status maint-uninstall
   core-doctor core-version core-status core-whatsnew opsecret openv optoken opssh
   navigation files search git keybindings updates maintenance

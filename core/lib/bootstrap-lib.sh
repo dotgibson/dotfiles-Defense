@@ -1404,7 +1404,7 @@ blib_sudo_keepalive_start() {
   }
   # THE PRIME, chosen by how this run can answer a prompt (#1018).
   #
-  # `sudo -v` is the right prime when a person is at a terminal: it authenticates once,
+  # `sudo -v` is the right PROMPT when a person is at a terminal: it authenticates once,
   # visibly, and refreshes nothing else. It is the WRONG probe for a run with no terminal —
   # and not only because it cannot read a password. sudoers' `verifypw` defaults to `all`:
   # `-v` prompts unless EVERY rule matching the user is NOPASSWD, and Fedora's stock
@@ -1424,8 +1424,13 @@ blib_sudo_keepalive_start() {
   # driver's line after it ("cannot provision packages") is the consequence, not the cause.
   # "A terminal" means a CONTROLLING terminal — sudo reads the password from /dev/tty, not
   # from stdin, so `curl … | bash` at a real terminal must still get the interactive prime.
+  #
+  # At a terminal the same two silent probes go first, and `-v` prompts only when both fail.
+  # verifypw bites there too, and worse: openSUSE's stock sudoers pairs `ALL ALL=(ALL) ALL`
+  # with `Defaults targetpw`, so a NOPASSWD user was asked for ROOT's password, which no
+  # answer satisfies on a box whose root account is locked.
   if { : </dev/tty; } 2>/dev/null; then
-    "$su" -v || return 1
+    "$su" -n -v 2>/dev/null || "$su" -n true 2>/dev/null || "$su" -v || return 1
   elif [[ -n "${SUDO_ASKPASS:-}" ]]; then
     "$su" -A -v || {
       blib_warn "sudo: the askpass helper did not authenticate (SUDO_ASKPASS=$SUDO_ASKPASS)"

@@ -2,6 +2,9 @@
 # linux-desktop/i3/term [--dropdown] — open the session's terminal.
 #   GL session (SPICE + VirGL) and Ghostty installed → Ghostty, the Mac's terminal
 #   otherwise (xrdp, or no Ghostty)                  → Alacritty, same look
+# `ghostty` or `alacritty` in ~/.config/dotfiles/desktop-terminal overrides the GL question
+# (Ghostty then draws in software where there is no GL); one that is not installed still
+# falls through to Alacritty.
 # --dropdown starts the alt-space scratchpad terminal; i3 matches its class.
 here="$(dirname "$(readlink -f "$0")")"
 # Desktop terminals share their own tmux session, `desktop`, not the `main` one an ssh
@@ -9,7 +12,11 @@ here="$(dirname "$(readlink -f "$0")")"
 # DOTFILES_TMUX_SESSION; DEBIAN_TMUX_SESSION is the older name dotfiles-Debian used first.
 export DOTFILES_TMUX_SESSION="${DOTFILES_TMUX_SESSION:-desktop}"
 export DEBIAN_TMUX_SESSION="${DEBIAN_TMUX_SESSION:-$DOTFILES_TMUX_SESSION}"
-if [[ "$("$here/gl-mode")" == gl ]] && command -v ghostty >/dev/null 2>&1; then
+want="$(head -1 "$HOME/.config/dotfiles/desktop-terminal" 2>/dev/null)"
+if [[ -z "$want" ]]; then
+  [[ "$("$here/gl-mode")" == gl ]] && want=ghostty
+fi
+if [[ "$want" == ghostty ]] && command -v ghostty >/dev/null 2>&1; then
   if [[ "${1:-}" == --dropdown ]]; then
     exec ghostty --class=com.dotgibson.dropdown
   fi
