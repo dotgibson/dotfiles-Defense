@@ -65,6 +65,7 @@ zsh/completions/_genpw
 zsh/completions/_grf
 zsh/completions/_grsf
 zsh/completions/_gsync
+zsh/completions/_keep
 zsh/completions/_maint-install
 zsh/completions/_maint-log
 zsh/completions/_maint-noargs

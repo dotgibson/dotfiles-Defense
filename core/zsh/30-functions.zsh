@@ -922,8 +922,8 @@ typeset -ga _CORE_DOCTOR_GROUPS=(
 #
 # So the array below is NOT a placeholder awaiting that file. It is the DEFAULT a box falls
 # back to when its OS repo declares no TOOLS_OPTIN. #667 authored the declarations. Today
-# openSUSE, Gentoo and Debian declare one, and Arch, Alpine, NixOS, macOS and Fedora omit
-# it. Arch and Alpine package jj and ast-grep, so the default is already right there.
+# openSUSE, Gentoo and Debian declare a list, Arch and Fedora declare `none`, and Alpine,
+# NixOS and macOS omit it. Alpine packages jj and ast-grep, so the default is right there.
 # macOS's Brewfile column in PORTING-MATRIX.md's footnote-21 table adds no delta worth
 # declaring. Fedora installs EVERY tool in this array (dotgibson/dotfiles-Fedora#209), so
 # its honest declaration is the empty set. An empty TOOLS_OPTIN cannot say that (it falls
@@ -2671,20 +2671,61 @@ pullall() {
   return $((fail > 0))
 }
 
-# ── ssh — nested-tmux aware ───────────────────────────────────────────────────
-# tmux runs on every box, so `ssh host` from a tmux pane lands in a SECOND tmux on the
-# far side. This wrapper makes the outer one step aside for the length of the connection:
-# tmux/scripts/tmux-nest.sh `mark` puts the outer session in passthrough (prefix None,
-# key table `off`, status hidden — one bar, one C-a, both the remote's) and `unmark` puts
-# it back when ssh returns, however it returns (the `always` block runs on Ctrl-C and on a
-# dropped link too). It also hands the remote this tmux's depth as LC_DOTFILES_DEPTH so
-# the remote bar can say "L2". tmux/tmux.conf has the F12 manual toggle and the account.
-#
-# It only steps in for an INTERACTIVE login — `ssh host`, or `-t` forcing a tty. A remote
-# command (`ssh host uptime`), -N/-f/-T/-W/-O/-G/-V/-Q, a non-tty, a shell outside tmux,
-# or DOTFILES_TMUX_NEST=0 all go straight to `command ssh` untouched. Not a _core_help
+# ── ssh — this machine's tmux stays in charge ─────────────────────────────────
+# Three parts, one behaviour (tmux/scripts/tmux-nest.sh has the whole account):
+#   1. An ssh LOGIN on this box gets a plain shell. The OS layers auto-attach tmux in every
+#      interactive terminal; over ssh that meant a second bar, a second exit and a session
+#      restore to sit through. They all honour DOTFILES_NO_AUTOTMUX and load after this
+#      file, so it is set here, once, for the whole fleet. DOTFILES_SSH_TMUX=1 in ~/.zshenv
+#      brings the auto-attach back on one box.
+#   2. `keep` starts (or rejoins) a session that outlives the link, when you want one.
+#   3. `ssh` from a tmux pane tells the local bar which server that pane is on.
+if [[ -n "${SSH_CONNECTION:-}" && -z "${TMUX:-}" && -z "${DOTFILES_SSH_TMUX:-}" ]]; then
+  # Not exported: it is about this login, not about what it starts.
+  : "${DOTFILES_NO_AUTOTMUX:=1}"
+  # A session left running here is invisible from a plain shell, so say so, once per login.
+  if [[ -n "${SSH_TTY:-}" && -o interactive && -t 1 && ${SHLVL:-1} -le 1 ]] && _core_have tmux; then
+    () {
+      emulate -L zsh
+      local -a live
+      live=("${(@f)$(command tmux list-sessions -F '#{session_name}' 2>/dev/null)}")
+      live=("${(@)live:#}")
+      ((${#live})) || return 0
+      _core_hint "tmux still running here: ${(j:, :)live}. Rejoin with: keep ${live[1]}"
+    }
+  fi
+fi
+
+# Leaving a kept session, by closing it or by detaching (C-b d), ends the ssh login too:
+# one exit either way. If tmux itself fails you stay in the shell with its error on screen.
+keep() {
+  _core_wants_help "$1" && { _core_help "keep [name]" "on a server: start or rejoin a tmux session that survives a dropped connection (default: main)"; return 0; }
+  emulate -L zsh
+  _core_have tmux || { _core_err "keep: tmux is not installed here"; return 1; }
+  if [[ -n "${TMUX:-}" ]]; then
+    _core_err "keep: already inside tmux, so this shell survives a dropped connection"
+    return 1
+  fi
+  # tmux turns . and : in a session name into _, so look for the name it will really use.
+  local s="${${1:-main}//[.:]/_}" depth="${LC_DOTFILES_DEPTH:-}"
+  # Not every sshd accepts LC_DOTFILES_DEPTH. A TERM of tmux-* arriving over ssh says the
+  # same thing: there is a tmux on the near side.
+  [[ -z "$depth" && -n "${SSH_CONNECTION:-}" && "${TERM:-}" == (tmux|screen)* ]] && depth=1
+  local -a run
+  if command tmux has-session -t "=$s" 2>/dev/null; then run=(attach-session -t "=$s")
+  else run=(new-session -s "$s"); fi
+  # detach-on-destroy is off fleet-wide (closing a session shows you another one). Here
+  # that would swap a finished session for a stranger instead of ending the login.
+  LC_DOTFILES_DEPTH="$depth" command tmux "${run[@]}" \; set-option detach-on-destroy on || return
+  [[ -n "${SSH_CONNECTION:-}" ]] && exit
+  return 0
+}
+
+# The wrapper only steps in for an INTERACTIVE login — `ssh host`, or `-t` forcing a tty. A
+# remote command (`ssh host uptime`), -N/-f/-T/-W/-O/-G/-V/-Q, a non-tty, a shell outside
+# tmux, or DOTFILES_TMUX_NEST=0 all go straight to `command ssh` untouched. Not a _core_help
 # verb on purpose: `ssh -h` must stay ssh's own.
-_core_ssh_interactive() { # args = ssh's argv → 0 when it opens an interactive login
+_core_ssh_interactive() { # args = ssh's argv → 0 when it opens an interactive login; REPLY = host
   emulate -L zsh
   local a c host="" force=0 i
   local takes='BbcDEeFIiJLlmoPpRSw' # option letters that take a value (man ssh)
@@ -2692,6 +2733,7 @@ _core_ssh_interactive() { # args = ssh's argv → 0 when it opens an interactive
     a="$1"
     shift
     if [[ -n "$host" ]]; then
+      REPLY="$host"
       ((force)) # a remote command follows the host: interactive only under -t
       return
     fi
@@ -2718,12 +2760,13 @@ _core_ssh_interactive() { # args = ssh's argv → 0 when it opens an interactive
       *) host="$a" ;;
     esac
   done
+  REPLY="$host"
   [[ -n "$host" ]]
 }
 
 ssh() {
   emulate -L zsh
-  local nest="${XDG_CONFIG_HOME:-$HOME/.config}/tmux/scripts/tmux-nest.sh" depth
+  local nest="${XDG_CONFIG_HOME:-$HOME/.config}/tmux/scripts/tmux-nest.sh" depth REPLY=""
   if [[ -z "${TMUX:-}" || -z "${TMUX_PANE:-}" || "${DOTFILES_TMUX_NEST:-1}" == 0 \
      || ! -t 0 || ! -t 1 || ! -x "$nest" ]] || ! _core_ssh_interactive "$@"; then
     command ssh "$@"
@@ -2731,7 +2774,9 @@ ssh() {
   fi
   depth="$(tmux display-message -p -t "$TMUX_PANE" '#{@dot_depth}' 2>/dev/null)"
   [[ "$depth" == <-> ]] || depth=1
-  "$nest" mark "$TMUX_PANE"
+  # [user@]host, or ssh://[user@]host[:port]
+  REPLY="${${REPLY#ssh://}##*@}"
+  "$nest" mark "$TMUX_PANE" "$REPLY"
   {
     LC_DOTFILES_DEPTH="$depth" command ssh "$@"
   } always {
@@ -2795,6 +2840,7 @@ _core_help_render() {
     "serve [-l] [port]|HTTP server in the CWD (-l = loopback only); prints reachable URLs|python3"
     "genpw [length]|random alphanumeric password (default 16; openssl, urandom fallback)"
     "please|re-run your last command with sudo (previews + confirms first)"
+    "keep [name]|on a server: tmux session that survives a dropped connection|tmux"
     "§search"
     "fif <text>|find text inside files (rg + fzf + preview)|fzf"
     "fbr|fuzzy git-branch checkout|fzf"

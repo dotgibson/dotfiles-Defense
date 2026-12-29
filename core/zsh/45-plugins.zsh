@@ -42,10 +42,10 @@ ZPLUGINDIR="${XDG_DATA_HOME:-$HOME/.local/share}/zsh/plugins"
 # A plugin with no entry here falls back to the old floating `--depth=1` clone.
 typeset -gA ZPLUGIN_PINS=(
   romkatv/zsh-defer                          53a26e287fbbe2dcebb3aa1801546c6de32416fa
-  jeffreytse/zsh-vi-mode                      2f667932e2dff410bd703d707dbcac9a2ebad33e
+  jeffreytse/zsh-vi-mode                      d1d28bd6a32814029d380bc467c58b5a845a0e52
   zsh-users/zsh-history-substring-search      a0bdb0d47dbaba31dba2db7af8c48a5d9c74049a
   zsh-users/zsh-autosuggestions               85919cd1ffa7d2d5412f6d3fe437ebdbeeec4fc5
-  zsh-users/zsh-syntax-highlighting           0c549153c86faeac6078497c9c34a4abb11da001
+  zsh-users/zsh-syntax-highlighting           018091c7374aaa1ff5dd352e9c180fbe3dcdab28
   Aloxaf/fzf-tab                              24105b15714bfec37989ed5c5b6e60f572253019
   MichaelAquilina/zsh-you-should-use          5f3d129864ee4505043d88c3486224f1d75b692e
   olets/zsh-transient-prompt                 bdd5917f38db4b4995134e8fb0251ce01cd9a068

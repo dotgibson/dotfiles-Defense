@@ -5,10 +5,73 @@ wholesale, `scripts/release.sh` runs that generator on every release, and
 `scripts/audit-core.sh` §9e fails when this file is not byte-identical to a fresh
 render. To fix a conflict or a stray edit, re-run the generator — never patch it.
 
-The last 8 released sections of `CHANGELOG.md` (v7.22.1 … v7.18.0), vendored into every OS repo's
+The last 8 released sections of `CHANGELOG.md` (v7.23.0 … v7.18.1), vendored into every OS repo's
 `core/` by `core.vendor` so `core whatsnew` can answer offline. The full changelog is
 repo-meta and stays upstream:
 [dotgibson/dotfiles-core/CHANGELOG.md](https://github.com/dotgibson/dotfiles-core/blob/main/CHANGELOG.md).
+
+## [v7.23.0] - 2026-12-28
+
+### Added
+
+- **The Linux desktop can show the dotgibson mark in the bar, and open Ghostty without a
+  graphics card** (`linux-desktop/i3/display-setup`, `linux-desktop/i3/term`). `dotgibson` in
+  `~/.config/dotfiles/desktop-logo` puts the mark, gradient ring included, where the distro's
+  logo is; `ghostty` or `alacritty` in `~/.config/dotfiles/desktop-terminal` picks the terminal
+  instead of the OpenGL check. Both are off by default; dotfiles-Debian's bootable image is
+  what they are for.
+- **`make test-vm` puts a release or a branch on a test VM** (`scripts/test-vm.sh`), for the
+  distros nobody has a physical machine for. `try fedora v7.22.1` installs that release and
+  its desktop, `--core <branch>` tests Core before it is released, `--reset` first rolls the
+  Proxmox VM back to its `ready` snapshot, and `save` makes that snapshot. The VMs are listed
+  in `~/.config/dotfiles/test-vms`, not in the repo, and a reset is refused unless Proxmox's
+  own name for the VM id matches.
+- **CI restarts itself when GitHub has no Mac free** (`.github/workflows/rerun-unassigned.yml`,
+  `scripts/rerun-unassigned.sh`). `audit (macos-latest)` is a required check, and a shortage of
+  Mac runners cancelled it before a step had run, which blocked the merge until someone
+  restarted it by hand. Only that case is retried, up to eight attempts; a real failure, a
+  timeout or a run a newer push replaced is left alone.
+- **`keep [name]` starts or rejoins a tmux session that survives a dropped ssh connection**
+  (`zsh/30-functions.zsh`). Run it on the server, before the long job. Closing it or detaching
+  from it ends the login too. An ssh login says so in one line when a session is still running,
+  and Tab after `keep` lists them.
+
+### Changed
+
+- **`PORTING-MATRIX.md` says Arch installs every tool `core-doctor` checks for.** Its
+  `ouch`, `jnv`, `lnav`, `gping`, `hyperfine`, `watchexec`, `shellcheck`, `shfmt` and
+  `git-absorb` cells are now read from `dotfiles-Arch`'s package list, and viddy, carapace
+  and op are pinned downloads there instead of a `paru -S` hint.
+- **During ssh, the tmux on your own machine stays in charge** (`tmux/tmux.conf`,
+  `tmux/scripts/tmux-nest.sh`, `zsh/30-functions.zsh`). Its bar no longer disappears, `C-a` is
+  always its prefix, so new panes and windows open locally, and the bar names the server the
+  active pane is on. An ssh login is now a plain shell: no tmux starts there, so there is no
+  session restore to wait for and one exit leaves. `DOTFILES_SSH_TMUX=1` in a server's
+  `~/.zshenv` brings the auto-attach back there. A tmux inside another one (`keep`) uses `C-b`
+  and shows its bar once it has a second window. This replaces v7.20's hand-over, which hid the
+  local bar and gave up its keys for every ssh; `F12` still does that by hand, bar included.
+- **`scripts/test-vm.sh` keeps the repo in `~/code/dotgibson/` on the VM**, as on the other
+  machines, instead of the home folder.
+
+### Fixed
+
+- **`maint-run` no longer compiles ruby on Alpine.** A runtime the box builds from source
+  (`ruby.compile = true`) is now left out of the daily upgrade, and the run says when an update
+  is waiting. One ruby patch release had held it for 20 minutes with nothing on screen.
+- **`maint-run` no longer installs runtimes you never asked for.** A bare `mise upgrade` installs
+  every missing tool the config declares. The run now upgrades only what is already installed;
+  `mise install` is still how you add one.
+- **tmux older than 3.7 no longer opens with `unknown command: new-pane`**
+  (`tmux/tmux.reset.conf`). The check for floating panes passed on every version.
+- **The Linux bar's round ends come back after a checkout moves.** `polybar/launch.sh` skipped
+  the font link whenever fontconfig still listed the font, and its cache goes on listing a link
+  that is dead. It now checks where the link points.
+- **Gentoo's desktop shows a Gentoo wallpaper** when `x11-themes/gentoo10-backgrounds` is
+  installed, instead of the drawn one.
+- **`bootstrap.sh` no longer asks for a password when sudo doesn't need one.** At a terminal it
+  always ran `sudo -v`, which prompts if any matching rule wants a password, even beside a
+  password-free one. On openSUSE that prompt is for root's password. It now asks only when sudo
+  really needs an answer.
 
 ## [v7.22.1] - 2026-12-25
 
@@ -209,67 +272,3 @@ repo-meta and stays upstream:
   `window-status(-current)-style` is pinned to `default` so a stray `underscore` cannot
   pull the tab's underline a cell off centre. OS repos should append segments to
   `status-right` as `" #(script)"`, with a leading space only.
-
-## [v7.18.0] - 2026-12-05
-
-### Added
-
-- **`claude-routines-call.yml` runs a caller's own routines.** Any `routine:` other than
-  `os-package-availability` now runs the caller's `.claude/commands/<routine>.md`, with
-  `issue-title`, and optional `fetch-depth`, `siblings` (repos cloned beside it, or
-  `@<manifest>`) and `verify-script` inputs. `--allowedTools` is read from the routine's
-  own `allowed-tools:` frontmatter rather than restated in YAML, and the CLI version comes
-  from `scripts/tool-versions.env`. This lets Offense, Defense, Windows, web and htpx drop
-  their bespoke 120–270-line `claude-routines.yml` for a short caller once it ships. `distro`
-  is now optional, required only by `os-package-availability`.
-
-- **`CLAUDE.fleet.md`: the agent rules every repo shares, authored once.** Nine OS and
-  Role repos each carried the same ~20 lines in their `CLAUDE.md` — the layer model, the
-  read-only `core/` rule and the `read-tree` sync mechanism — and the copies had started
-  to drift. The file rides in `core/` as a `core.vendor` entry, so each repo can replace
-  its copy with one `@core/CLAUDE.fleet.md` import once this release fans out. It lives
-  in Core rather than `dotgibson/.github` because an `@` import only resolves to a file
-  on disk, and `core/` is the one place every consumer already has.
-
-### Changed
-
-- **`atuin-guard-verify.yml` measures again, but only when atuin ships a release.** It was
-  made dispatch-only in #687 because the weekly answer never changed, which left nothing
-  re-checking the premise behind the atuin daemon guard: atuin is the one tool the fleet
-  does not pin. A weekly `gate` job now compares upstream's latest release with the
-  `CORE_ATUIN_*_VERIFIED_AGAINST` anchors in `zsh/00-tools.zsh` and runs the measurement
-  only when upstream is newer. A dispatch still measures unconditionally.
-
-- **`CLAUDE.fleet.md` carries the no-attribution rule for every repo.** dotfiles-web,
-  dotfiles-Fedora and dotfiles-Debian each forbade co-author trailers, PR footers and
-  tool-named branches in their own `CLAUDE.md`, while Core and the rest did not say. The
-  rule is now fleet policy, authored once, so it reaches every repo with the next fan-out.
-
-- **`GITHUB-APP-AUTH.md` names dotfiles-Windows' `vendor-sync.yml`.** The three Windows sync
-  bots became one matrix workflow (dotgibson/dotfiles-Windows#304), which also carries the
-  fail-when-no-App-token step. The doc also listed dotfiles-web's `fleet-sync.yml` as falling
-  back silently, which it no longer does; every self-PR bot in the fleet now carries the step.
-
-- **`CHANGELOG.md` keeps `v6.0.0` and newer; `v5.5.0` and older moved to
-  `docs/archive/CHANGELOG-v5-and-older.md`.** The file had passed 16,000 lines, two thirds of
-  it releases nothing reads: `CHANGELOG.recent.md`, the release tooling and the site's
-  version switcher all take only the newest sections. The old entries are moved unedited.
-
-- **The five closed design records moved to `docs/archive/`.** `V5-PROPOSAL.md`,
-  `V8-PROPOSAL.md`, `NON-MUTABLE-HOST-PROPOSAL.md`, `NVIM-SPLIT-PROPOSAL.md` and
-  `GITHUB-APP-MIGRATION.md` each already opened with a "closed record" status line, but
-  sat beside the live docs at the repo root, where they were read as current. Content is
-  unchanged; every in-repo citation now names the new path, and `docs/` joins the audit's
-  `META_PREFIXES` so a future archived record needs no allowlist edit. Comment-only
-  changes ride along in vendored files.
-
-### Removed
-
-- **The non-mutable-host research apparatus.** `research-nonmutable.yml`,
-  `research-nonmutable-vm.yml`, the `scripts/research/nonmutable-*.sh` probes, the R2
-  prototype declarations and the R4 patches answered R1–R6 once; the findings shipped in
-  `v7.6.0`–`v7.9.0` and are recorded in `docs/archive/NON-MUTABLE-HOST-PROPOSAL.md` §5.
-  Both workflows were `workflow_dispatch`-only and nothing ran them. About 3,200 lines go;
-  git history keeps them. The suite's check that the three prototypes still validate goes
-  with them, since their real successors are linted in their own repos, and
-  `modern-baseline.yml` rule 8's runner-job count drops from 59 to 52.

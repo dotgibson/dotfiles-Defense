@@ -1,0 +1,12 @@
+#compdef keep
+# Completion for Core's `keep` (zsh/30-functions.zsh): the tmux sessions already running
+# on this box, since rejoining one is the case where you have to remember a name. A new
+# name is just as valid, so an empty list says so rather than failing silently.
+local -a live
+live=("${(@f)$(command tmux list-sessions -F '#{session_name}' 2>/dev/null)}")
+live=("${(@)live:#}")
+if ((CURRENT == 2 && ${#live})); then
+  compadd -X 'running session (or type a new name)' -a live
+else
+  _message 'session name (default: main)'
+fi

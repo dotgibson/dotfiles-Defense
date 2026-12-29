@@ -97,6 +97,35 @@ for id in $os_ids; do
   export POLYBAR_LOGO="$logo"
   break
 done
+# …or the dotgibson mark, on a machine whose ~/.config/dotfiles/desktop-logo says `dotgibson`
+# (dotfiles-Debian's image does). It is a stack of glyphs in the end caps' font
+# (polybar/fonts/gen-caps.py), coloured here from the bar's own generated palette with the
+# stops of the logo's two gradients.
+if [[ "$(head -1 "$HOME/.config/dotfiles/desktop-logo" 2>/dev/null)" == dotgibson ]]; then
+  mark="$(awk '
+    function channel(name, i) { return index(hex, substr(rgb[name], i, 1)) * 16 + index(hex, substr(rgb[name], i + 1, 1)) - 17 }
+    function mix(from, to, t,   i, s) {
+      for (i = 2; i <= 6; i += 2) s = s sprintf("%02x", channel(from, i) + (channel(to, i) - channel(from, i)) * t + 0.5)
+      return "#" s
+    }
+    # the colour a fraction x of the way across a gradient given as "at name at name ..."
+    function at(stops, x,   n, i, s) {
+      n = split(stops, s, " ")
+      for (i = 3; i < n - 1 && x > s[i]; i += 2);
+      return mix(s[i - 1], s[i + 1], (x - s[i - 2]) / (s[i] - s[i - 2]))
+    }
+    BEGIN { hex = "0123456789abcdef" }
+    /^[a-z-]+ = #[0-9a-f]+$/ { rgb[$1] = $3 }
+    END {
+      if (!("magenta" in rgb)) exit 1
+      printf "v"
+      for (i = 0; i < 16; i++) {
+        x = (1 - cos(3.14159265 * (i % 8 + 0.5) / 8)) / 2
+        printf "%%{F%s}%c", at(i < 8 ? "0 blue 0.35 green 0.7 yellow 1 red" : "0 blue 0.5 magenta 1 red", x), 101 + i
+      }
+      printf "%%{F%s}u%%{F%s}w%%{F-}", rgb["yellow"], rgb["cyan"]
+    }' "$HOME/.config/polybar/config.ini")" && export POLYBAR_LOGO="%{T3}$mark%{T-}"
+fi
 
 # i3's gaps are pixels too (linux-desktop/i3/config has the Mac measurements behind them): the
 # window ring starts one bar gap + 1 below the bar, so top + inner = gap·2 + height + 1.
@@ -130,6 +159,7 @@ if [[ ! -r "$wall" ]]; then
     /usr/share/backgrounds/default.{png,jpg,jxl} \
     /usr/share/wallpapers/openSUSEdefault/contents/images/*.{png,jpg} \
     /usr/share/backgrounds/archlinux/*.{png,jpg} \
+    /usr/share/backgrounds/gentoo10/wider/1920x1080/blue.jpg \
     /run/current-system/sw/share/backgrounds/nixos/*.png; do
     [[ -r "$f" ]] && { wall="$f"; break; }
   done
