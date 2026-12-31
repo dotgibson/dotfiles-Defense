@@ -87,3 +87,4 @@ dotfiles-Gentoo    # community
 dotfiles-NixOS     # community
 dotfiles-Offense
 dotfiles-openSUSE  # community
+dotfiles-Void      # community

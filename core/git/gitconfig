@@ -19,8 +19,10 @@
 	preloadindex = true
 	commitGraph = true
 	whitespace = fix,-indent-with-non-tab,trailing-space,cr-at-eol
-	fsmonitor = true              # 2026: background file-system monitor — fast status on big repos
-	untrackedCache = true         # 2026: cache untracked-file scans (pairs with fsmonitor)
+	# No fsmonitor here: it starts one daemon per repo that never exits, and the prompt and the
+	# plugin managers touch every plugin's repo (74 daemons, 389 MB on a fresh box). For one big
+	# repo, turn it on there: git config core.fsmonitor true
+	untrackedCache = true         # 2026: cache untracked-file scans
 	# excludesfile (global gitignore) is OS-specific — set in os/<distro>.gitconfig
 
 [commit]

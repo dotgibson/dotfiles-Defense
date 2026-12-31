@@ -1667,7 +1667,10 @@ _core_doctor_render() {
   # render⇄json set-equality test (which matches `[✓✗] <name>`) is blind to it by construction.
   [[ -n ${_CORE_GIT_EXEC_PATH:-} ]] && print -r -- "  ${d}git exec-path → ${_CORE_GIT_EXEC_PATH}${r}"
   if (($+functions[_pkgup_mgr])); then
-    print -r -- "  ${d}package manager → $(_pkgup_mgr)${r}"
+    local _mgr
+    _mgr="$(_pkgup_mgr)"
+    [[ "$_mgr" == home ]] && _mgr="none (home-folder install: the system's packages are not yours to change)"
+    print -r -- "  ${d}package manager → ${_mgr}${r}"
   fi
 }
 
