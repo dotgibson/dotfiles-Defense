@@ -228,6 +228,22 @@ return {
 			semgrep = true,
 		}
 
+		-- Whether the linter's command exists. Without this, a linter Mason has not installed yet (or
+		-- cannot: markdownlint-cli2 needs npm) raises "Error running …: ENOENT" and a Press ENTER
+		-- prompt on every open and save. Not cached, so a linter Mason finishes installing is picked
+		-- up on the next event. A `cmd` can be a function: eslint_d's looks in node_modules first.
+		local function is_installed(name)
+			local linter = lint.linters[name]
+			if type(linter) == "function" then
+				linter = linter()
+			end
+			local cmd = linter and linter.cmd
+			if type(cmd) == "function" then
+				cmd = cmd()
+			end
+			return type(cmd) == "string" and vim.fn.executable(cmd) == 1
+		end
+
 		-- Resolve and run the eligible linters for `buf` under `event`. `try_lint` targets the
 		-- current buffer, and every caller here runs with `buf` current (the three autocmd events
 		-- fire in the buffer's context; the initial replay passes the current buffer), so no bufnr
@@ -257,11 +273,13 @@ return {
 			-- Drop linters that shouldn't run this pass: heavy whole-package/repo scanners run ONLY
 			-- on save (BufWritePost) — too costly to fire on open or every InsertLeave, where the
 			-- async invocations pile up; and config-gated ones are skipped without a project config
-			-- upward from the buffer (avoids hard errors / network / wrong dialect).
+			-- upward from the buffer (avoids hard errors / network / wrong dialect). A linter that is
+			-- not installed is skipped too.
 			local run = {}
 			for _, name in ipairs(names) do
 				local skip = (event ~= "BufWritePost" and heavy[name])
 					or (gated[name] and not has_config(name, dir))
+					or not is_installed(name)
 				if not skip then
 					run[#run + 1] = name
 				end

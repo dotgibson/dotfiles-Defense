@@ -127,6 +127,28 @@ _blib_home_install() {
   return 0
 }
 
+# blib_home_zsh_terminfo — put zsh's terminal descriptions where it looks for them. zsh-bin ships
+# each folder as `74.zsh-bin` and leaves the rename to its own installer, which we do not run.
+# Without it zsh knows no terminal at all, cannot move the cursor, and what you type comes out
+# garbled. Runs on every home-only run, so an install made before this is repaired by the daily
+# update. Only our own copy, by its record.
+blib_home_zsh_terminfo() {
+  local ver="" d
+  [[ -r "$_BLIB_HOME_RECORDS/zsh" ]] || return 0
+  IFS= read -r ver <"$_BLIB_HOME_RECORDS/zsh" || true
+  for d in "$HOME/.local/opt/zsh-$ver/share/terminfo"/*.zsh-bin; do
+    [[ -d "$d" && ! -e "${d%.zsh-bin}" ]] || continue
+    if _blib_dry; then
+      blib_say "(dry run) would repair zsh's terminal descriptions"
+      return 0
+    fi
+    mv -- "$d" "${d%.zsh-bin}" || {
+      blib_note_fail "zsh: could not rename $d, so typing may look garbled"
+      return 0
+    }
+  done
+}
+
 # blib_home_remember — leave the marker later runs read.
 blib_home_remember() {
   if _blib_dry || [[ -e "$_BLIB_HOME_MARKER" ]]; then return 0; fi
@@ -382,7 +404,8 @@ blib_home_remove() {
   if [[ -n "$other" ]]; then
     blib_warn "these settings are still linked from another checkout: ${other%/core/zsh/loader.zsh}"
   fi
-  for d in "$CONFIG/tmux/plugins" "$HOME"/.local/share/{nvim,zsh,atuin,mise} "$HOME"/.local/state/{nvim,zsh}; do
+  for d in "$CONFIG"/{tmux/plugins,carapace} "$HOME/.atuin" "$HOME"/.local/share/{nvim,zsh,atuin,mise,viddy} \
+    "$HOME"/.local/state/{nvim,zsh,gh,mise}; do
     [[ ! -e "$d" ]] || kept="$kept
     $d"
   done

@@ -523,12 +523,33 @@ typeset -g _CORE_PROBE_PATH=$PATH
 
 # ── Tool env — set BEFORE the init evals below ────────────────────────────────
 # starship reads its theme from the default ~/.config/starship.toml (bootstrap
-# symlinks core/starship/starship.toml there), so no STARSHIP_CONFIG is needed.
+# symlinks core/starship/starship.toml there), so no STARSHIP_CONFIG is needed — except on a
+# home-folder install, just below.
 # starship already renders the active venv, so silence Python's own prefix.
 export VIRTUAL_ENV_DISABLE_PROMPT=1
 # atuin binds NOTHING automatically — 40-bindings.zsh owns Ctrl+E (atuin TUI) and
 # keeps Ctrl+R on the custom fzf history widget. (Replaces --disable-up-arrow.)
 export ATUIN_NOBIND=true
+
+# starship's [sudo] marker runs `sudo -Nnv` at every prompt. A home-folder install is for people
+# who may not use sudo, and there each prompt is a "command not allowed" line in the admin's log.
+# So it reads a copy of the same theme with that one module off, rebuilt when the theme changes.
+# The marker file is bootstrap's (_BLIB_HOME_MARKER, lib/bootstrap-lib.sh).
+_core_home_starship() {
+  emulate -L zsh
+  local src="${XDG_CONFIG_HOME:-$HOME/.config}/starship.toml" dir="${XDG_CACHE_HOME:-$HOME/.cache}/zsh"
+  local out="$dir/starship-home.toml" text on=$'\n[sudo]\ndisabled = false'
+  [[ -r "$src" ]] || return 0
+  if [[ ! -s "$out" || "$src" -nt "$out" ]]; then
+    text="$(<"$src")"
+    [[ "$text" == *"$on"* ]] || return 0 # already off, or a theme of the user's own
+    [[ -d "$dir" ]] || mkdir -p "$dir"
+    print -r -- "${text/"$on"/${on/false/true}}" >|"$out.$$" 2>/dev/null && mv -f -- "$out.$$" "$out" || return 0
+  fi
+  export STARSHIP_CONFIG="$out"
+}
+[[ -z ${STARSHIP_CONFIG:-} && -e "${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles-core/home-only" ]] && _core_home_starship
+unfunction _core_home_starship
 
 # ── Initialise shell-hook tools ───────────────────────────────────────────────
 # All CACHED via _cache_eval: the `init`/`activate` scripts these emit are static

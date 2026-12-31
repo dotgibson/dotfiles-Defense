@@ -5,10 +5,46 @@ wholesale, `scripts/release.sh` runs that generator on every release, and
 `scripts/audit-core.sh` §9e fails when this file is not byte-identical to a fresh
 render. To fix a conflict or a stray edit, re-run the generator — never patch it.
 
-The last 8 released sections of `CHANGELOG.md` (v7.26.0 … v7.20.1), vendored into every OS repo's
+The last 8 released sections of `CHANGELOG.md` (v7.26.1 … v7.21.0), vendored into every OS repo's
 `core/` by `core.vendor` so `core whatsnew` can answer offline. The full changelog is
 repo-meta and stays upstream:
 [dotgibson/dotfiles-core/CHANGELOG.md](https://github.com/dotgibson/dotfiles-core/blob/main/CHANGELOG.md).
+
+## [v7.26.1] - 2026-12-31
+
+### Added
+
+- **Void Linux joins the fleet** (`scripts/os-repos.txt`). `dotfiles-Void` gets every Core
+  release from now on, as a community-maintained repo, and has its own columns in
+  `PORTING-MATRIX.md`.
+
+### Changed
+
+- **Git's file-system monitor is off by default** (`git/gitconfig`). It leaves one background
+  process running for every repo that is touched, including each tmux, zsh and Neovim plugin: 74
+  of them, about 389 MB, on a new Bazzite machine. For one big repo, turn it on there with
+  `git config core.fsmonitor true`. Processes already running stop at the next restart.
+
+- **The editor moves to dotfiles-nvim v1.1.2** (`nvim.lock`, was v1.1.1). On a new machine it
+  installs its language servers, formatters and linters by itself again, and leaves out the ones
+  that cannot install there. Opening a file whose linter is not installed no longer stops on an
+  error
+  ([dotfiles-nvim v1.1.2](https://github.com/dotgibson/dotfiles-nvim/releases/tag/v1.1.2)).
+
+### Fixed
+
+- **Typing is no longer garbled on a home-folder install** (`lib/home-lib.sh`). The zsh it
+  downloads could not find its terminal descriptions, so it could not move the cursor and `pwd`
+  showed as `pwdpw`. New installs are right, and an existing one is repaired by its next
+  daily update or `./bootstrap.sh` run.
+- **A home-folder install no longer tries `sudo` at every prompt.** The prompt's sudo marker did,
+  and for someone who may not use sudo each try was an error in the system log. The marker is
+  off there (`zsh/00-tools.zsh`).
+- **`core-doctor` on a home-folder install stops listing nine tools as missing** that such an
+  install never brings, and stops naming a package manager that is not yours to use, such as
+  Bazzite's `brew`.
+- **`--home-remove` names every folder it keeps**, including `~/.atuin`, where your shell history
+  and its key can be.
 
 ## [v7.26.0] - 2026-12-31
 
@@ -312,27 +348,3 @@ repo-meta and stays upstream:
   the role repos still merge by hand, canary first. Every reader of the list now strips a
   trailing comment with the whitespace before it, and `freshness.yml`'s clone loop, which
   only skipped whole-line comments, strips trailing ones too.
-
-## [v7.20.1] - 2026-12-14
-
-### Fixed
-
-- **A fleet with no community-maintained repo no longer stops every release fan-out**
-  (`.github/workflows/sync-fanout.yml`). The step that reads the `# community` markers from
-  `scripts/os-repos.txt` ran `grep` under `set -euo pipefail`, and `grep` exits 1 when
-  nothing matches: removing the last marker would have aborted the fan-out before a single
-  repo was cloned, on every release. No match now means "no auto-merge repos"; only a real
-  `grep` error (an unreadable list) still stops the step.
-
-- **Making a pane or window on your own box mid-ssh no longer needs F12 first**
-  (`tmux/tmux.conf`). Nested-tmux passthrough sends every key, C-a included, to the remote
-  tmux, so a split beside the ssh meant fn+F12, split, and F12 again on the way back.
-  While passthrough is on, C-b is now this tmux's prefix: `C-b |` / `C-b c` act here, the
-  new pane drops passthrough by itself, and returning to the ssh pane restores it.
-  `C-b C-b` sends a literal C-b through. C-a still goes to the remote box.
-
-- **The v7.20.0 fan-out was refused by its own audit** (`scripts/gen-porting-matrix.sh`).
-  dotfiles-Debian's Kali Mac-parity tier (dotgibson/dotfiles-Debian#108) now installs
-  `gping`, `lnav`, `shellcheck`, `shfmt` and `git-absorb` from apt, but the package table
-  still asserted each Kali cell as "available, not installed", so `gen-porting-matrix
-  --check` failed and `sync-fanout` opened no PRs. The five cells are now derived (`=`).

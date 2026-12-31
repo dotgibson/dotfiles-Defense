@@ -2276,6 +2276,7 @@ blib_main() {
 
   if ((_bm_home)); then blib_home_remember; fi
   if ((_bm_tools)); then blib_install_home_tools; fi
+  if ((_bm_home)); then blib_home_zsh_terminfo; fi
 
   # ── wire ────────────────────────────────────────────────────────────────────
   # Newest Core wins on a box carrying two checkouts (#1211; the guard's header above).

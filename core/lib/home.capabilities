@@ -7,6 +7,10 @@
 # so `up` says who updates what, and core-doctor prints no install line.
 PROVISIONER=home
 
+# What core-doctor lists that a home-folder install never brings (lib/home-tools.tsv and
+# lib/tool-assets.tsv are what it does). test/39-home-only.sh re-derives this list.
+TOOLS_OPTIN=gron jc doggo gping lnav op shellcheck shfmt difft
+
 # User units only, so the daily maintenance run still works.
 SCHEDULER=systemd
 SCHEDULER_UNIT_DIR=~/.config/systemd/user

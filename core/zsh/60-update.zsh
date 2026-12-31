@@ -88,7 +88,11 @@ _pkgup_priv() {
 # than a binary on PATH ever was. `none` is reserved for a box that neither has a manager
 # nor says what it is.
 _pkgup_mgr() {
-  if command -v brew >/dev/null 2>&1; then
+  # A home-folder install has no package manager of its own, whatever is on PATH: Bazzite ships
+  # a brew its other users cannot write to.
+  if [[ "$(_pkgup_verb PROVISIONER)" == home ]]; then
+    echo home
+  elif command -v brew >/dev/null 2>&1; then
     echo brew
   elif command -v pacman >/dev/null 2>&1; then
     echo pacman

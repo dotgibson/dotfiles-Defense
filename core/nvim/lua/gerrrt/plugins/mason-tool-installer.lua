@@ -9,7 +9,8 @@
 --         :w". Meanwhile servers enable earlier at `User FilePost` and `vim.lsp.enable` silently
 --         skips a server whose binary isn't on PATH yet (servers/init.lua's binary_available guard) —
 --         so on a fresh box the LSP stack stayed dark until a save AND a restart. Loading on VeryLazy
---         runs the install pass near startup on EVERY launch.
+--         runs the install pass near startup on EVERY launch — but only because config() starts it:
+--         the plugin's own `run_on_start` hangs off VimEnter, which has already fired by VeryLazy.
 -- SAME-SESSION LSP : the install is async, so the `User FilePost` enable pass has already run (and
 --         skipped the not-yet-installed servers) by the time it finishes. The
 --         `MasonToolsUpdateCompleted` handler below re-runs servers/init.lua's enable pass when
@@ -48,13 +49,64 @@ local not_on_bsd = {
 	["semgrep"] = true,
 }
 
-local function installable(tools)
-	if vim.fn.has("bsd") == 0 then
-		return tools
+-- What Mason needs on PATH to install each kind of package (the `pkg:<kind>/` in its registry).
+local needs = {
+	cargo = "cargo",
+	composer = "composer",
+	gem = "gem",
+	golang = "go",
+	luarocks = "luarocks",
+	npm = "npm",
+}
+
+-- Mason installs PyPI packages into a venv. Debian and Alpine package that part of Python apart
+-- from python3, so having python3 is not enough.
+local has_venv
+local function python_can_venv()
+	if has_venv == nil then
+		local python = vim.fn.executable("python3") == 1 and "python3" or "python"
+		has_venv = vim.fn.executable(python) == 1
+			and vim.system({ python, "-c", "import venv, ensurepip" }):wait().code == 0
 	end
-	return vim.tbl_filter(function(tool)
-		return not not_on_bsd[type(tool) == "table" and tool[1] or tool]
-	end, tools)
+	return has_venv
+end
+
+-- False when installing `tool` here is certain to fail: no build for this platform, or the package
+-- manager it comes through is missing. The install pass runs on every launch, so each of those
+-- would otherwise be an error on every launch. Runs after the registry has loaded.
+local function can_install(tool)
+	local ok, pkg = pcall(function()
+		return require("mason-registry").get_package(tool)
+	end)
+	if not ok or pkg:is_installed() then
+		return true
+	end
+	if not pkg:is_installable() then
+		return false
+	end
+	local kind = pkg.spec.source.id:match("^pkg:([^/]+)/")
+	if kind == "pypi" then
+		return python_can_venv()
+	end
+	return needs[kind] == nil or vim.fn.executable(needs[kind]) == 1
+end
+
+local function installable(tools)
+	local bsd = vim.fn.has("bsd") == 1
+	local list = {}
+	for _, tool in ipairs(tools) do
+		local entry = type(tool) == "table" and tool
+			or {
+				tool,
+				condition = function()
+					return can_install(tool)
+				end,
+			}
+		if not (bsd and not_on_bsd[entry[1]]) then
+			list[#list + 1] = entry
+		end
+	end
+	return list
 end
 
 return {
@@ -157,6 +209,20 @@ return {
 			-- which would otherwise hit the mason registry and download tools. See globals.lua.
 			run_on_start = not vim.g.dotfiles_offline,
 		})
+
+		-- The plugin starts that pass from VimEnter, which is over by the time VeryLazy loads it, so
+		-- nothing was ever installed until someone typed :MasonToolsInstall. Start it here instead.
+		-- Refresh the registry first: straight after a download the plugin asks the conditions above
+		-- from a libuv callback, where vim.fn is forbidden, and the pass dies halfway in silence. With
+		-- a fresh registry it asks them from the main loop. A failed refresh (no network) starts
+		-- nothing; the next launch tries again.
+		if vim.v.vim_did_enter == 1 and not vim.g.dotfiles_offline then
+			require("mason-registry").refresh(vim.schedule_wrap(function(ok)
+				if ok then
+					require("mason-tool-installer").run_on_start()
+				end
+			end))
+		end
 
 		-- When installs finish, re-run the server enable pass so servers whose binaries the initial
 		-- `User FilePost` pass skipped (fresh box) get enabled + attached to the open buffer this session.
