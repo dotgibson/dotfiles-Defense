@@ -28,7 +28,8 @@
 # on a key the mutable repos do not declare, so those see nothing:
 #   PROVISIONER        atomic | transactional | declarative — `up` prints the "reboot to
 #                      apply" line under the first two; a box with no manager on PATH but a
-#                      PROVISIONER is a declared box, not an unsupported one (NixOS)
+#                      PROVISIONER is a declared box, not an unsupported one (NixOS).
+#                      `home` is Core's own (lib/home.capabilities): `up` runs nothing
 #   PKG_APPLY          the verb that makes a staged change live; PRINTED, never run
 #   PKG_APPLY_PENDING  the STAGED question (+ _EXIT); asked by the refresh, cached, and
 #                      rendered by the nudge as "update staged — reboot to apply"
@@ -62,11 +63,13 @@ else
 fi
 # core:theme:end pkgup-accent-tiers
 
-# privilege helper: sudo, else doas (Alpine), else run bare
+# privilege helper: sudo, else doas (Alpine), else run bare. `whence -p`, not `command -v`:
+# Alpine's OS layer aliases sudo to doas, `command -v` answers for the alias, and this
+# function was parsed before that alias existed, so it can only run a real program.
 _pkgup_priv() {
-  if command -v sudo >/dev/null 2>&1; then
+  if whence -p sudo >/dev/null 2>&1; then
     sudo "$@"
-  elif command -v doas >/dev/null 2>&1; then
+  elif whence -p doas >/dev/null 2>&1; then
     doas "$@"
   else "$@"; fi
 }
@@ -76,10 +79,10 @@ _pkgup_priv() {
 # also the label every user-facing string in `up` interpolates ("via ${mgr}").
 # What it no longer decides is WHAT TO RUN — that is _pkgup_verb, below.
 #
-# THE LADDER'S MISS IS NOT THE LAST WORD. A declarative host (NixOS) has none of the seven
+# THE LADDER'S MISS IS NOT THE LAST WORD. A declarative host (NixOS) has none of the nine
 # on PATH and still has a complete declaration — `nixos-rebuild switch --upgrade` is its
 # PKG_UPGRADE — so `none` there would make `up` refuse a box that can update (measured:
-# "none of brew/pacman/dnf/zypper/apt/apk/emerge is on PATH"). When the declaration names a
+# "none of brew/pacman/dnf/zypper/apt/apk/emerge/xbps/pkg is on PATH"). When the declaration names a
 # PROVISIONER, that token is the answer and the label: the declaration is what `up` runs
 # through anyway, and a PROVISIONER is a claim the OS layer made about itself, which is more
 # than a binary on PATH ever was. `none` is reserved for a box that neither has a manager
@@ -99,6 +102,11 @@ _pkgup_mgr() {
     echo apk
   elif command -v emerge >/dev/null 2>&1; then
     echo emerge
+  elif command -v xbps-install >/dev/null 2>&1; then
+    echo xbps
+  # FreeBSD only: Termux and Solaris ship a different command under the same name.
+  elif [[ "$OSTYPE" == freebsd* ]] && command -v pkg >/dev/null 2>&1; then
+    echo pkg
   else
     local _prov
     _prov="$(_pkgup_verb PROVISIONER)"
@@ -411,7 +419,7 @@ _pkgup_notice() {
 }
 
 # ── Startup hook: throttle + background the check, then show cached nudge ──────
-# The manager probe (_pkgup_mgr — up to 7 `command -v` forks) used to run on EVERY
+# The manager probe (_pkgup_mgr — up to 8 `command -v` forks) used to run on EVERY
 # interactive shell, in a synchronous `$()` on the critical path before the first
 # prompt — against this stack's own startup-perf thesis (cached inits in 00-tools.zsh,
 # deferred plugins, the bench budget gate). It's only NEEDED when the once/day throttle
@@ -661,9 +669,16 @@ up() {
   local -a y=()
   local mgr
   mgr="$(_pkgup_mgr)"
+  # A home-folder install (bootstrap.sh --home-only) owns no system packages. Asked first: a
+  # Steam Deck has pacman on PATH, and that is not ours to run.
+  if [[ "$(_pkgup_verb PROVISIONER)" == home ]]; then
+    print -r -- "this is a home-folder install, so the system updates itself (or its admin does)"
+    _core_hint "to update the tools here: git pull in your dotfiles, then ./bootstrap.sh"
+    return 0
+  fi
   if [[ "$mgr" == none ]]; then
     _core_errbox "up: no supported package manager found" \
-      "why: none of brew/pacman/dnf/zypper/apt/apk/emerge is on PATH" \
+      "why: none of brew/pacman/dnf/zypper/apt/apk/emerge/xbps/pkg is on PATH" \
       "fix: install your distro's package manager, or update by hand"
     return 1
   fi

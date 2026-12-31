@@ -5,10 +5,106 @@ wholesale, `scripts/release.sh` runs that generator on every release, and
 `scripts/audit-core.sh` §9e fails when this file is not byte-identical to a fresh
 render. To fix a conflict or a stray edit, re-run the generator — never patch it.
 
-The last 8 released sections of `CHANGELOG.md` (v7.25.0 … v7.20.0), vendored into every OS repo's
+The last 8 released sections of `CHANGELOG.md` (v7.26.0 … v7.20.1), vendored into every OS repo's
 `core/` by `core.vendor` so `core whatsnew` can answer offline. The full changelog is
 repo-meta and stays upstream:
 [dotgibson/dotfiles-core/CHANGELOG.md](https://github.com/dotgibson/dotfiles-core/blob/main/CHANGELOG.md).
+
+## [v7.26.0] - 2026-12-31
+
+### Added
+
+- **Install everything inside your home folder, with no admin rights**
+  (`./bootstrap.sh --home-only`, `lib/home-lib.sh`). For SteamOS, Bazzite and machines you do
+  not administer. zsh, Neovim, tmux and about 40 command-line tools come from pinned,
+  SHA-256-checked downloads (`lib/home-tools.tsv`, x86-64 and ARM), bash hands over to zsh, and
+  nothing can ask for a password. What the system already has is left alone unless it is too
+  old. The choice is remembered, so the daily update and later runs stay in the home folder,
+  and a re-run upgrades the tools. `up` says the system updates itself there. An OS repo gets
+  the flag with this release.
+- **FreeBSD joins the fleet** (`scripts/os-repos.txt`). `dotfiles-FreeBSD` gets every Core
+  release from now on, as a community-maintained repo, and has its own columns in
+  `PORTING-MATRIX.md`.
+- **The desktop works on FreeBSD** (`linux-desktop/`, `lib/desktop-lib.sh`). The bar reads CPU,
+  memory, battery and network without `/proc` or `/sys`, `--desktop` turns on xrdp and the
+  session bus through `rc.conf`, and the bar and the prompt show FreeBSD's logo. The wallpaper
+  is FreeBSD's own, when `wallpapers-freebsd-kde` is installed. Shutting down from the power
+  menu asks for your password in a terminal, unless your account may already do it. An OS repo
+  gets the desktop once it declares its packages.
+- **The desktop works on Void Linux** (`linux-desktop/`, `lib/desktop-lib.sh`). `--desktop`
+  enables dbus, elogind and xrdp as runit services, and writes the two xrdp ones, because Void
+  has no xrdp package. The bar shows Void's logo. Void ships no wallpaper, so its
+  logo is drawn in the middle of the dark background; that needs `void-artwork` and
+  `librsvg-utils`. An OS repo gets the desktop once it declares its packages.
+- **Undo a home-folder install with one command** (`./bootstrap.sh --home-remove`). It removes
+  the tools, links and daily job that `--home-only` set up, takes its block out of
+  `~/.bashrc`, and puts back the files it had moved aside. Files you have changed, shell
+  history and plugin data are kept and named. `--dry-run` lists everything first.
+
+### Changed
+
+- **The editor moves to dotfiles-nvim v1.1.1** (`nvim.lock`, was v1.1.0). Opening Neovim can
+  no longer fill a small machine's memory while it builds the `gitcommit` parser. A box that
+  cannot build parsers skips them instead of showing an error for each one, the `:` line stops
+  erroring on openSUSE, Mason stops retrying tools it cannot install, and snippets with regex
+  transforms work on FreeBSD
+  ([dotfiles-nvim v1.1.1](https://github.com/dotgibson/dotfiles-nvim/releases/tag/v1.1.1)).
+
+### Fixed
+
+- **Restart and shut down work over RDP** (`linux-desktop/polybar/scripts/power-menu.sh`). When
+  the system lets only someone at the machine itself shut it down, the bar's power menu did
+  nothing for a person signed in over RDP. It now asks for your password in a terminal.
+- **The terminal draws its symbols over RDP, whatever the system's language**
+  (`lib/desktop-lib.sh`). With no language set, or one that is not installed, the prompt showed
+  question marks in place of its icons. The desktop now falls back to `C.UTF-8`.
+- **`maint-install` no longer says ✓ when nothing was scheduled** (`zsh/55-maint.zsh`). On a
+  machine without `crontab` it printed `command not found: crontab`, then a ✓, and turned
+  automatic updates on, but nothing ever ran. It now stops with an error, and does the same when
+  crontab, systemd or launchd refuses the job.
+- **Signing in to GitHub no longer blocks automatic updates** (`git/gitconfig`). `gh auth login`
+  wrote its settings into `~/.gitconfig`, which is a link into the dotfiles checkout, and the
+  daily job skips every release while the checkout has an edited file. Git now uses `gh`'s
+  login for GitHub out of the box, so `gh` has nothing to write. A machine that already has the
+  edit needs `git restore core/git/gitconfig` once, before it can take this release.
+- **`up` works on Alpine again** (`zsh/60-update.zsh`). Alpine's setup makes `sudo` an alias for
+  `doas`. `up` took the alias for the real program, so every upgrade stopped with
+  `command not found: sudo`.
+- **`up` works on FreeBSD** (`zsh/60-update.zsh`). It only looked for the Linux and macOS package
+  managers, so it stopped with "no supported package manager found", and the daily "updates
+  available" line never appeared.
+- **`up` works on Void Linux** (`zsh/60-update.zsh`). It did not know Void's package manager,
+  xbps, so it stopped with "no supported package manager found". The prompt also shows Void's
+  logo.
+- **`maint-install --auto` no longer ends in a red `pkttyagent` error** on a box without polkit,
+  such as a plain Debian. The setup had worked; loginctl was looking for a password helper that
+  root does not need.
+- **The Linux drop-down terminal no longer fills the window behind it with dots**
+  (`linux-desktop/i3/term`). The two shared one tmux session, so opening the drop-down shrank
+  the big window to its size. The drop-down has its own session, `dropdown`, now.
+- **tmux 3.2 starts without an `invalid option: cursor-style` error** (`tmux/tmux.conf`). The
+  option arrived in tmux 3.3, and Enterprise Linux 9 ships 3.2a.
+- **The daily run says so when a Neovim syntax parser does not build** (`maint/dotfiles-maint.sh`).
+  It logged a ✓ and left new highlight rules on an old parser, which can make Neovim's `:` line
+  print an error on every key.
+- **The daily run no longer reports a failed tmux plugin on NixOS** (`maint/dotfiles-maint.sh`).
+  Nix supplies tmux's plugin manager as a read-only copy, which it took for missing, so it
+  tried to download itself and the step ended in ✗ every day. A real plugin failure is still
+  reported.
+- **The daily run repairs a half-installed Neovim syntax parser** (`maint/dotfiles-maint.sh`).
+  Closing Neovim while one was still building left it without its version file, and that one
+  gap stopped every parser from updating, every day.
+- **The daily run no longer leaves compilers running after it ends** (`maint/dotfiles-maint.sh`).
+  It closed Neovim while missing syntax parsers were still building, so they were never
+  installed and every run started them again. One of them, `gitcommit`, makes gcc use memory
+  without limit, enough to fill the swap of a 4 GB machine. The run waits for the builds now,
+  stops any that take too long, and builds with a setting that avoids the runaway.
+- **The tmux bar shows your IP address on FreeBSD** (`tmux/scripts/tmux-netinfo.sh`). The
+  segment asked `ip` or macOS's `ipconfig`, so it stayed blank where only `ifconfig` exists.
+  Bootstrap's by-hand hint for the login shell names FreeBSD's `pw` there too.
+- **The daily run no longer waits ten minutes on tmux plugins on FreeBSD**
+  (`maint/dotfiles-maint.sh`). FreeBSD's `timeout` also waits for anything the command leaves
+  running, and the plugin steps leave a tmux server.
 
 ## [v7.25.0] - 2026-12-29
 
@@ -240,40 +336,3 @@ repo-meta and stays upstream:
   `gping`, `lnav`, `shellcheck`, `shfmt` and `git-absorb` from apt, but the package table
   still asserted each Kali cell as "available, not installed", so `gen-porting-matrix
   --check` failed and `sync-fanout` opened no PRs. The five cells are now derived (`=`).
-
-## [v7.20.0] - 2026-12-13
-
-### Added
-
-- **Nested tmux over ssh: one bar, one prefix, a depth pill** (`tmux/scripts/tmux-nest.sh`).
-  With tmux on every box, `ssh host` from a tmux pane used to mean two status bars and an
-  outer tmux eating `C-a`; the workaround was to skip tmux over ssh, which threw away the
-  live session a dropped link should leave behind. Now a zsh `ssh` wrapper puts the OUTER
-  session in passthrough for the length of an interactive login (prefix None, key table
-  `off`, status hidden) and restores it when ssh returns, Ctrl-C and dropped links included.
-  **F12** toggles passthrough by hand, and moving to another pane or window re-syncs it. The
-  inner bar grows a cyan `󰒋 host · L2` pill when it runs over ssh or more than one tmux layer
-  deep; the count travels as `LC_DOTFILES_DEPTH` (new `SendEnv` in `ssh/config`, accepted by
-  the stock `AcceptEnv LANG LC_*` on Debian/Ubuntu/Kali/macOS). Remote commands, `-N`/`-f`/
-  `-T`/`-W`, non-ttys and shells outside tmux go straight to `command ssh`;
-  `DOTFILES_TMUX_NEST=0` turns the automatic half off. OS layers that skip tmux over ssh
-  (dotfiles-Debian, dotfiles-Windows) can drop that skip once this release lands.
-
-### Fixed
-
-- **Mouse scrolling and drag-to-copy in tmux** (`tmux/tmux.conf`, `tmux/tmux.reset.conf`).
-  Nested-tmux passthrough swapped the session's key table for `off`, which held only F12,
-  so while ssh'd out the mouse wheel and drag were dropped unless the far side asked for
-  the mouse: an ssh to a box without tmux could not be scrolled back or selected at all.
-  The `off` table now carries tmux's own wheel/drag/click defaults. Separately, dragging a
-  selection now copies it to the system clipboard (through `clip`) on release and keeps
-  it highlighted; before, the drag only selected and the copy needed a `y`.
-- **Shell output vanishing from tmux scrollback** (`zsh/00-tools.zsh`). A full-screen
-  program that dies without restoring the terminal leaves the pane on the alternate screen,
-  and the shell carried on there: nothing written on the alternate screen enters tmux's
-  history, and tmux 3.8's default wheel binding hands the wheel to an alternate-screen pane
-  instead of entering copy mode, so the output could neither be scrolled nor recovered with
-  `capture-pane`. Inside tmux, every prompt now switches the pane back to the main screen
-  first (`?1047l`, a no-op on a healthy pane).
-- **starship: the Kali dragon no longer touches the user name.** The glyph draws wider
-  than its cell and swallowed the one space after it; `[os.symbols] Kali` now has two.

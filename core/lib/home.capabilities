@@ -1,0 +1,12 @@
+# core/lib/home.capabilities — the capability declaration of a HOME-FOLDER install
+# (`./bootstrap.sh --home-only`, lib/home-lib.sh). Linked to $ZDOTDIR/os.capabilities IN
+# PLACE OF the OS repo's own, because every verb in that one needs root: on a Steam Deck,
+# `up` would run `sudo pacman -Syu` against a read-only system image.
+#
+# No PKG_* key, on purpose. The system belongs to someone else (SteamOS, Bazzite, an admin),
+# so `up` says who updates what, and core-doctor prints no install line.
+PROVISIONER=home
+
+# User units only, so the daily maintenance run still works.
+SCHEDULER=systemd
+SCHEDULER_UNIT_DIR=~/.config/systemd/user

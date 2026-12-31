@@ -32,6 +32,7 @@ require("gerrrt.config.keymaps")
 require("gerrrt.config.autocmds")
 require("gerrrt.config.clipboard")
 require("gerrrt.config.providers")
+require("gerrrt.config.parsers") -- before lazy.setup(), which sources the runtime plugins
 
 -- ── the lockfile lives in STATE, not in the config tree ─────────────────────────────────
 -- lazy.nvim REWRITES its lockfile in place on every plugin install/update, and an OS repo

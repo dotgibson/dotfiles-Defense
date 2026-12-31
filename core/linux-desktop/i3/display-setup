@@ -101,7 +101,9 @@ for id in $os_ids; do
   arch) logo=$'\357\214\203' ;;
   opensuse* | suse) logo=$'\357\214\224' ;;
   alpine) logo=$'\357\214\200' ;;
+  freebsd) logo=$'\357\214\214' ;;
   gentoo) logo=$'\357\214\215' ;;
+  void) logo=$'\357\214\256' ;;
   nixos) logo=$'\357\214\223' ;;
   *) continue ;;
   esac
@@ -174,10 +176,28 @@ if [[ ! -r "$wall" ]]; then
     /usr/share/wallpapers/openSUSEdefault/contents/images/*.{png,jpg} \
     /usr/share/backgrounds/archlinux/*.{png,jpg} \
     /usr/share/backgrounds/gentoo10/wider/1920x1080/blue.jpg \
+    /usr/local/share/wallpapers/stripes-freebsd-blue/contents/images/1920x1080.jpg \
     /run/current-system/sw/share/backgrounds/nixos/*.png; do
     [[ -r "$f" ]] && { wall="$f"; break; }
   done
 fi
+# void_wallpaper — Void ships its logo but no wallpaper, so centre the logo on the palette's
+# dark colour. Drawn once.
+void_wallpaper() {
+  local svg=/usr/share/icons/hicolor/scalable/apps/void-logo-notext.svg out
+  [[ -r "$svg" ]] && command -v rsvg-convert >/dev/null 2>&1 || return 1
+  # shellcheck source=linux-desktop/polybar/scripts/palette
+  source "$here/../polybar/scripts/palette"
+  out="${XDG_CACHE_HOME:-$HOME/.cache}/dotfiles/wallpaper-void-${BG_DARK#\#}.png"
+  if [[ ! -s "$out" ]]; then
+    trap 'rm -f "$out.$$"' RETURN
+    mkdir -p "${out%/*}" && rsvg-convert --page-width 1920 --page-height 1080 --width 400 --height 400 \
+      --left 760 --top 340 --background-color "$BG_DARK" --output "$out.$$" "$svg" &&
+      mv "$out.$$" "$out" || return 1
+  fi
+  printf '%s\n' "$out"
+}
+[[ -n "$wall" ]] || wall="$(void_wallpaper)"
 # draw_wallpaper — hills under a night sky, in the palette's colours, for a box whose distro
 # ships no picture. Plain-text PPM, so it needs awk and nothing else. Drawn once.
 draw_wallpaper() {

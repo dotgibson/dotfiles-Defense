@@ -48,7 +48,9 @@ say() { printf '%s\n' "$*"; }
 _to() {
   local secs="$1"
   shift
-  if command -v timeout >/dev/null 2>&1; then
+  if [[ "$OSTYPE" == freebsd* ]] && command -v timeout >/dev/null 2>&1; then
+    timeout --foreground "$secs" "$@" # why: _to in dotfiles-maint.sh
+  elif command -v timeout >/dev/null 2>&1; then
     timeout "$secs" "$@"
   elif command -v gtimeout >/dev/null 2>&1; then
     gtimeout "$secs" "$@"
@@ -120,7 +122,7 @@ on_clean_main() {
 # note_pending <repo> <old> <new> — remember that a release changed what a full run installs.
 note_pending() {
   local cmd
-  [[ -n "$(git -C "$1" diff --name-only "$2" "$3" -- install nix core/lib/tool-assets.tsv 2>/dev/null)" ]] || return 0
+  [[ -n "$(git -C "$1" diff --name-only "$2" "$3" -- install nix core/lib/tool-assets.tsv core/lib/home-tools.tsv 2>/dev/null)" ]] || return 0
   cmd="$1/bootstrap.sh"
   grep -qxF "$cmd" "$PENDING" 2>/dev/null || printf '%s\n' "$cmd" >>"$PENDING"
   say "${1##*/}: this release also changes the package list. When you have a minute, run: $cmd"

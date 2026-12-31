@@ -152,6 +152,11 @@ _blib_private_dir() { # _blib_private_dir <dir>… — mkdir -p and chmod 700, e
 # relink notice is real information, never re-run noise (issue #430).
 blib_link() {
   local src="$1" dst="$2" was="" bak=""
+  # A home-folder install must not carry package-manager verbs that need root. Swapped here
+  # because three OS repos re-link this file from a hook of their own.
+  if [[ "${BLIB_HOME_ONLY:-0}" != 0 && "$dst" == */zsh/os.capabilities ]]; then
+    src="$_BLIB_HOME_CAPS"
+  fi
   if [[ ! -e "$src" ]]; then
     blib_say "skip (missing): ${src##*/}"
     BLIB_SKIPPED=$((BLIB_SKIPPED + 1))
@@ -1647,6 +1652,8 @@ blib_failures_report() {
 # mismatch never installs anything. Honours BLIB_DRY (prints the plan, downloads nothing)
 # and DOTFILES_TOOL_ASSETS=0 (skip entirely). BLIB_TOOL_ASSETS overrides the table path,
 # which is how the behavioural suite feeds it a local fixture.
+_BLIB_HOME_CAPS="$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd)/home.capabilities"
+_BLIB_HOME_MARKER="${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles-core/home-only"
 _BLIB_TOOL_ASSETS_DEFAULT="$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd)/tool-assets.tsv"
 
 # _blib_is_musl — true on a musl libc box (Alpine), where a glibc-linked asset cannot start.
@@ -1656,26 +1663,29 @@ _blib_is_musl() {
   return 1
 }
 
-# _blib_tool_asset_install <name> <version> <bins> <sha256> <url> — one row: fetch,
-# verify, unpack, and copy each named binary into ~/.local/bin.
-_blib_tool_asset_install() {
-  local name="$1" ver="$2" bins="$3" want="$4" url="$5" tmp got b found rc=0
-  url="${url//\{V\}/$ver}"
-  if _blib_dry; then
-    blib_say "(dry run) would install $name $ver (${bins//,/ }) from $url"
-    return 0
-  fi
+# _blib_unpack_with_ouch <dir> <url> — unpack <dir>/asset with ouch, itself one of the pinned
+# tools and a single static binary, where the system lacks unzip or xz. ouch reads the format
+# off the file name.
+_blib_unpack_with_ouch() {
+  command -v ouch >/dev/null 2>&1 || return 1
+  ln -f "$1/asset" "$1/${2##*/}" && ouch decompress --yes --quiet --dir "$1/x" "$1/${2##*/}" >/dev/null 2>&1 </dev/null
+}
+
+# _blib_tool_asset_fetch <name> <version> <sha256> <url> <dir> <raw-name> — download one
+# asset into <dir>, verify it, and unpack it to <dir>/x. An asset that is not an archive (a
+# bare binary, or one .gz) lands as <dir>/x/<raw-name>. Non-zero, with the reason recorded,
+# when there is nothing safe to install.
+_blib_tool_asset_fetch() {
+  local name="$1" ver="$2" want="$3" url="$4" tmp="$5" raw="$6" got rc=0
   if [[ ! "$want" =~ ^[0-9a-f]{64}$ ]]; then
-    blib_note_fail "$name: no valid SHA-256 in tool-assets.tsv — skipped"
-    return 0
+    blib_note_fail "$name: no valid SHA-256 pinned — skipped"
+    return 1
   fi
-  tmp="$(mktemp -d)" || return 0
   blib_say "$name $ver (pinned download, sha256-checked)"
   curl -fsSL --retry 3 --retry-delay 2 -o "$tmp/asset" "$url" || rc=$?
   if ((rc != 0)); then
     blib_note_fail "$name: download failed (curl exit $rc) — $url"
-    rm -rf "$tmp"
-    return 0
+    return 1
   fi
   if command -v sha256sum >/dev/null 2>&1; then
     got="$(sha256sum "$tmp/asset" | cut -d' ' -f1)"
@@ -1684,23 +1694,47 @@ _blib_tool_asset_install() {
   fi
   if [[ "$got" != "$want" ]]; then
     blib_note_fail "$name: SHA-256 mismatch (expected $want, got $got) — refused to install"
-    rm -rf "$tmp"
-    return 0
+    return 1
   fi
   mkdir -p "$tmp/x"
   case "$url" in
   *.zip)
-    if ! command -v unzip >/dev/null 2>&1; then
+    if command -v unzip >/dev/null 2>&1; then
+      unzip -qo "$tmp/asset" -d "$tmp/x" >/dev/null 2>&1 || rc=$?
+    elif command -v python3 >/dev/null 2>&1; then
+      python3 -I -m zipfile -e "$tmp/asset" "$tmp/x" >/dev/null 2>&1 || rc=$?
+    elif command -v ouch >/dev/null 2>&1; then
+      _blib_unpack_with_ouch "$tmp" "$url" || rc=$?
+    else
       blib_note_fail "$name: the asset is a .zip and unzip is not installed — skipped"
-      rm -rf "$tmp"
-      return 0
+      return 1
     fi
-    unzip -qo "$tmp/asset" -d "$tmp/x" >/dev/null 2>&1 || rc=$?
     ;;
-  *) tar -xf "$tmp/asset" -C "$tmp/x" >/dev/null 2>&1 || rc=$? ;; # gz and xz alike
+  *.tar.* | *.tbz | *.tgz)
+    # tar runs xz or bzip2 for the packed ones, and a small system can lack either.
+    tar -xf "$tmp/asset" -C "$tmp/x" >/dev/null 2>&1 || _blib_unpack_with_ouch "$tmp" "$url" || rc=$?
+    ;;
+  *.gz) gzip -dc "$tmp/asset" >"$tmp/x/$raw" 2>/dev/null || rc=$? ;;
+  *) cp "$tmp/asset" "$tmp/x/$raw" || rc=$? ;;
   esac
   if ((rc != 0)); then
     blib_note_fail "$name: could not unpack $url — skipped"
+    return 1
+  fi
+  return 0
+}
+
+# _blib_tool_asset_install <name> <version> <bins> <sha256> <url> — one row: fetch,
+# verify, unpack, and copy each named binary into ~/.local/bin.
+_blib_tool_asset_install() {
+  local name="$1" ver="$2" bins="$3" want="$4" url="$5" tmp b found
+  url="${url//\{V\}/$ver}"
+  if _blib_dry; then
+    blib_say "(dry run) would install $name $ver (${bins//,/ }) from $url"
+    return 0
+  fi
+  tmp="$(mktemp -d)" || return 0
+  if ! _blib_tool_asset_fetch "$name" "$ver" "$want" "$url" "$tmp" "${bins%%,*}"; then
     rm -rf "$tmp"
     return 0
   fi
@@ -1804,16 +1838,19 @@ blib_set_login_shell() {
     printf '%s\n' "$zsh_path" | _blib_priv tee -a /etc/shells >/dev/null 2>&1 ||
       blib_warn "could not add $zsh_path to /etc/shells — chsh may refuse it; add that line by hand"
   fi
+  # FreeBSD has no usermod; pw is its one.
+  local by_hand="usermod -s $zsh_path $user"
+  command -v pw >/dev/null 2>&1 && by_hand="pw usermod $user -s $zsh_path"
   if command -v chsh >/dev/null 2>&1; then
     if _blib_priv chsh -s "$zsh_path" "$user"; then
       blib_ok "default shell -> zsh (applies to NEW logins)"
     else
-      blib_warn "chsh failed — set it by hand: chsh -s $zsh_path $user (or usermod -s $zsh_path $user)"
+      blib_warn "chsh failed — set it by hand: $by_hand"
     fi
   else
     # blib_warn, not blib_say: the login shell was NOT changed, which is the same outcome
     # as the chsh-failed branch above — it must read like one, on stderr.
-    blib_warn "chsh not found (install the 'shadow' package) — set it manually with usermod -s $zsh_path $user"
+    blib_warn "chsh not found (Linux: install the 'shadow' package) — set it manually with $by_hand"
   fi
 }
 
@@ -1955,7 +1992,8 @@ HOOK
 #                          the run's state and the driver should print no closing line.
 #
 # THE DRIVER'S OWN FLAGS (one definition, one --help): --links-only, --dry-run/-n,
-# --strict, --only=G,G / --only G,G, --skip=…, --force-core, -h/--help, and --desktop where
+# --strict, --only=G,G / --only G,G, --skip=…, --force-core, --home-only / --home-remove (an OS repo only;
+# lib/home-lib.sh), -h/--help, and --desktop where
 # the repo declares bootstrap_desktop. --dry-run previews the wiring,
 # runs the probe (report-only), and skips provisioning. --strict turns a non-empty failure
 # tally into exit BOOTSTRAP_FAIL_EXIT (1); misses are listed either way. Unknown flag: 2.
@@ -1965,7 +2003,7 @@ HOOK
 # host last relinked against. Not on --dry-run, not on --only/--skip, not on an abort.
 #
 # EXPORTED for the hooks, always as 0 or 1 so a bare `((BLIB_DRY))` is safe under `set -u`:
-# BLIB_DRY (the lib's own switch), BLIB_LINKS_ONLY, BLIB_STRICT, BLIB_DESKTOP; and BLIB_SU when resolved.
+# BLIB_DRY (the lib's own switch), BLIB_LINKS_ONLY, BLIB_STRICT, BLIB_DESKTOP, BLIB_HOME_ONLY; and BLIB_SU when resolved.
 # Exit: 0 clean, 1 a hook refused or --strict with misses, 2 usage.
 #
 # NOT here, deliberately: --json, --uninstall, --quiet — MacBook's own surface, and the
@@ -2047,6 +2085,11 @@ Shared flags (core/lib/bootstrap-lib.sh :: blib_main):
                       listed either way)
   --only=G,G          wire ONLY these Core module groups   (zsh nvim tmux git prompt tools)
   --skip=G,G          wire everything EXCEPT these groups
+  --home-only         install everything inside your home folder and never use admin rights:
+                      for SteamOS, Bazzite and machines you do not administer. Remembered
+                      for later runs
+  --home-remove       undo a --home-only install and put back the files it moved aside
+                      (add --dry-run to see the list first)
   --force-core        relink Core from this checkout even when another checkout on
                       this box has a NEWER Core linked (default: keep the newer one)
   -h, --help          this text
@@ -2064,7 +2107,7 @@ _blib_main_desktop() {
 
 blib_main() {
   local _bm_a _bm_links=0 _bm_dry=0 _bm_only="" _bm_skip="" _bm_degraded=0 _bm_rc=0
-  local _bm_force_core=0 _bm_core=1 _bm_desktop=0
+  local _bm_force_core=0 _bm_core=1 _bm_desktop=0 _bm_home=0 _bm_tools=0 _bm_remove=0
   local _bm_strict="${BOOTSTRAP_STRICT_DEFAULT:-0}" _bm_name="${BOOTSTRAP_NAME:-dotfiles}"
   : "${DOTFILES:?blib_main: DOTFILES (the repo root) must be set before the call}"
   : "${CONFIG:=${XDG_CONFIG_HOME:-$HOME/.config}}"
@@ -2075,6 +2118,18 @@ blib_main() {
     --dry-run | -n) _bm_dry=1 ;;
     --strict) _bm_strict=1 ;;
     --force-core) _bm_force_core=1 ;;
+    --home-only)
+      if [[ -z "${BOOTSTRAP_OS:-}" ]]; then
+        blib_warn "--home-only belongs to an OS repo's bootstrap; run this one after it, with no extra flag"
+        return 2
+      fi
+      if [[ "$(uname -s)" != Linux ]]; then
+        blib_warn "--home-only installs Linux builds, and this is $(uname -s): run it without that flag"
+        return 2
+      fi
+      _bm_home=1
+      ;;
+    --home-remove) _bm_remove=1 ;;
     --only=*) _bm_only="${_bm_a#*=}" ;;
     --skip=*) _bm_skip="${_bm_a#*=}" ;;
     --only | --skip)
@@ -2122,6 +2177,38 @@ blib_main() {
   # Re-read after the parse: a bootstrap_flag may have declared the policy (a
   # `--tolerate-failures` that flips it off, say), and the declaration wins over the default.
   ((_bm_strict)) || _bm_strict="${BOOTSTRAP_STRICT_DEFAULT:-0}"
+  # ── the home-folder install (--home-only, lib/home-lib.sh) ────────────────────
+  # --home-remove undoes it, before any hook runs: nothing the repo does belongs in an undo.
+  if ((_bm_remove)); then
+    if ((_bm_home || _bm_links || _bm_desktop)) || [[ -n "$_bm_only$_bm_skip" ]]; then
+      blib_warn "--home-remove goes with --dry-run and nothing else"
+      return 2
+    fi
+    if [[ -z "${BOOTSTRAP_OS:-}" || ! -e "$_BLIB_HOME_MARKER" ]]; then
+      blib_warn "--home-remove undoes a --home-only install, and there is none here ($_BLIB_HOME_MARKER)"
+      return 2
+    fi
+    ((_bm_dry)) && BLIB_DRY=1
+    # shellcheck source=lib/home-lib.sh
+    source "${BASH_SOURCE[0]%/*}/home-lib.sh"
+    blib_home_remove
+    return
+  fi
+  # Remembered in a marker file, so the daily update's `--links-only` relink, or a plain
+  # re-run months later, does not turn into an install that asks for root. To every hook it
+  # IS a links-only run: the one state each repo already keeps free of package work.
+  export BLIB_HOME_ONLY=0
+  if [[ -n "${BOOTSTRAP_OS:-}" ]] && { ((_bm_home)) || [[ -e "$_BLIB_HOME_MARKER" ]]; }; then
+    ((_bm_home)) || blib_say "this is a home-folder install ($_BLIB_HOME_MARKER) — no admin rights will be used"
+    ((_bm_links)) || _bm_tools=1
+    if ((_bm_desktop)); then
+      blib_warn "--desktop needs admin rights — not available on a home-folder install"
+      return 2
+    fi
+    _bm_home=1 _bm_links=1 BLIB_HOME_ONLY=1
+    # shellcheck source=lib/home-lib.sh
+    source "${BASH_SOURCE[0]%/*}/home-lib.sh"
+  fi
   # Always exported as 0 or 1, never left unset: a hook written `((BLIB_DRY)) || return 0`
   # is valid bash and passes every linter, and under `set -u` it dies on the first REAL
   # run — the exact leg (a stubbed full provision in CI) the dry-run test cannot cover.
@@ -2153,7 +2240,9 @@ blib_main() {
   # And resolved at all only when something privileged CAN happen — a provisioning hook, or
   # the login-shell change (chsh + /etc/shells). A report-only role repo with neither must
   # not be told "no privilege escalator found" on a box that has none; it needs none.
-  if [[ "${BOOTSTRAP_SU:-}" == lazy ]]; then
+  if ((_bm_home)); then
+    : # never: home-lib.sh turns every privileged helper into a refusal
+  elif [[ "${BOOTSTRAP_SU:-}" == lazy ]]; then
     : # a hook resolves it at the point of need (Offense: inside --install)
   elif declare -F bootstrap_provision >/dev/null 2>&1 && ((_bm_links == 0 && _bm_dry == 0)); then
     blib_resolve_su ${BOOTSTRAP_SU_PREFER:+--prefer "$BOOTSTRAP_SU_PREFER"} --require || return 1
@@ -2185,6 +2274,9 @@ blib_main() {
     fi
   fi
 
+  if ((_bm_home)); then blib_home_remember; fi
+  if ((_bm_tools)); then blib_install_home_tools; fi
+
   # ── wire ────────────────────────────────────────────────────────────────────
   # Newest Core wins on a box carrying two checkouts (#1211; the guard's header above).
   # Under --dry-run these read as a plan ("would …"), as blib_link's and the summary's do, so a
@@ -2207,7 +2299,11 @@ blib_main() {
   if declare -F bootstrap_wire_pre_loader >/dev/null 2>&1; then bootstrap_wire_pre_loader; fi
   blib_write_zshrc_loader
   if declare -F bootstrap_wire_post_loader >/dev/null 2>&1; then bootstrap_wire_post_loader; fi
-  if [[ "${BOOTSTRAP_LOGIN_SHELL:-1}" != 0 ]]; then blib_set_login_shell; fi
+  if ((_bm_home)); then
+    blib_home_start_zsh
+  elif [[ "${BOOTSTRAP_LOGIN_SHELL:-1}" != 0 ]]; then
+    blib_set_login_shell
+  fi
   # The local core/ guard writes .git/hooks unconditionally, so it is the one helper the
   # driver gates on dry-run by hand.
   if _blib_dry; then
@@ -2224,7 +2320,7 @@ blib_main() {
       blib_say "Core stayed linked from ${_BLIB_DG_DIR} — this host's relink stamp is left as it was"
     elif [[ -n "$_bm_only$_bm_skip" ]]; then
       blib_say "partial wiring (--only/--skip) — this host's relink stamp is left as it was"
-    elif ((_bm_links)); then
+    elif ((_bm_links && _bm_tools == 0)); then
       blib_write_relink_stamp "$DOTFILES" links-only
     else
       blib_write_relink_stamp "$DOTFILES" full

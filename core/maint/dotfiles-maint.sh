@@ -164,10 +164,15 @@ log() {
 have() { command -v "$1" >/dev/null 2>&1; }
 
 # portable timeout (GNU `timeout` / macOS `gtimeout`; else run unbounded)
+# FreeBSD's own `timeout` waits for every process the command left running, not only the
+# command, so a tmux server started by a TPM step held it until the limit. `--foreground`
+# is its way to wait for the command alone.
 _to() {
   local secs="$1"
   shift
-  if have timeout; then
+  if [[ "$OSTYPE" == freebsd* ]] && have timeout; then
+    timeout --foreground "$secs" "$@"
+  elif have timeout; then
     timeout "$secs" "$@"
   elif have gtimeout; then
     gtimeout "$secs" "$@"
@@ -645,7 +650,27 @@ fi
 # holding the tty arm's pipe open after the step itself has finished.
 TPM="$HOME/.config/tmux/plugins/tpm/bin"
 if [[ -x "$TPM/update_plugins" ]]; then
-  step "tmux: install new plugins" _to "$MAINT_TPM_TIMEOUT" "$TPM/install_plugins"
+  if [[ -e "${TPM%/bin}/.git" ]]; then
+    step "tmux: install new plugins" _to "$MAINT_TPM_TIMEOUT" "$TPM/install_plugins"
+  else
+    # TPM counts itself as a plugin, and calls one installed only when `git remote` works in
+    # its folder. Where a package manager supplies it (NixOS links it in from the store) there
+    # is no .git, so it tries to clone itself over that folder and exits 1 on every run. It is
+    # running, so it is plainly installed: forgive that one line, and nothing else. A file and
+    # not a pipe, because a tmux server the installer starts would hold a pipe open.
+    # shellcheck disable=SC2016  # expanded by the inner bash, on purpose
+    step "tmux: install new plugins" _to "$MAINT_TPM_TIMEOUT" bash -c '
+      out="$(mktemp)" || exec "$1"
+      trap "cat \"\$out\"; rm -f \"\$out\"" EXIT
+      "$1" >"$out" 2>&1
+      rc=$?
+      if [ "$rc" = 1 ] && grep -q "\"tpm\" download fail" "$out" &&
+        ! grep -v "\"tpm\" download fail" "$out" | grep -qE "download fail|not writable|FATAL"; then
+        echo "tpm comes from the package manager here, so there is nothing to download" >>"$out"
+        rc=0
+      fi
+      exit "$rc"' dotfiles-maint-tpm "$TPM/install_plugins"
+  fi
   step "tmux: update plugins" _to "$MAINT_TPM_TIMEOUT" "$TPM/update_plugins" all
 fi
 
@@ -674,7 +699,23 @@ if have nvim; then
   # only the INSTALLED parsers (a no-arg update resolves to 'all' and would try to pull every
   # parser). A require() that FAILS is now recorded rather than shrugged off: the plugin is in
   # Core's lazy-lock, so a headless session that cannot require it is a broken install, not a
-  # box that opted out.
+  # box that opted out. A parser that does not BUILD raises nothing either: the task returns
+  # false. It must fail the step, because the highlight rules were updated and the old parser
+  # may reject them, which breaks the `:` line.
+  # A parser whose install was cut off (nvim closed mid-build) has no parser-info/<lang>.revision,
+  # and update() ERRORS on the first such file, so one of them stopped every parser updating, every
+  # day. Those are reinstalled first.
+  #
+  # BUILDS NOBODY WAITS FOR. Loading nvim-treesitter runs the editor config, which starts an
+  # install for every parser that is MISSING and does not wait. +qa! then closed nvim over them:
+  # the compilers ran on with no parent, their parsers were never installed, and the next run
+  # started them all again. So the "parser builds" arm waits until nvim has no download or
+  # compile left as a child (1 s of quiet, because one install is several processes in a row).
+  # Out of time, it stops them, compiler included, and fails the step.
+  #
+  # CFLAGS: `tree-sitter build` adds -Wall unless CFLAGS is set, and with -Wall gcc 13 and 15 use
+  # memory without limit on the gitcommit parser (past 3 GB and climbing, against 0.6 GB without).
+  # -O2 is what tree-sitter passes anyway. Set inside this session, so no other step inherits it.
   #
   # MASON needs the require() too, and that is a FIX, not ceremony. mason.nvim is a dependency
   # of nvim-lspconfig/conform/nvim-lint, all of which load on buffer events that never fire in a
@@ -683,9 +724,10 @@ if have nvim; then
   # require("mason") pulls it in through lazy's require shim first, so the command exists.
   step "neovim: Lazy sync / TSUpdate / MasonUpdate" \
     _to "$MAINT_NVIM_TIMEOUT" nvim --headless \
-    -c 'lua _G.__maint_fail = {}; _G.__maint_try = function(n, f) local ok, e = pcall(f); if not ok then table.insert(_G.__maint_fail, n .. ": " .. tostring(e)) end end' \
+    -c 'lua if (vim.env.CFLAGS or "") == "" then vim.env.CFLAGS = "-O2" end; _G.__maint_fail = {}; _G.__maint_try = function(n, f) local ok, e = pcall(f); if not ok then table.insert(_G.__maint_fail, n .. ": " .. tostring(e)) end end' \
     -c 'lua __maint_try("Lazy sync", function() vim.cmd("Lazy! sync") end)' \
-    -c 'lua __maint_try("TSUpdate", function() local ts = require("nvim-treesitter"); local p = require("nvim-treesitter.config").get_installed("parsers"); if #p > 0 then ts.update(p):wait((tonumber(vim.env.MAINT_TS_TIMEOUT) or 300) * 1000) end end)' \
+    -c 'lua __maint_try("TSUpdate", function() local ts = require("nvim-treesitter"); local p = require("nvim-treesitter.config").get_installed("parsers"); local ms = (tonumber(vim.env.MAINT_TS_TIMEOUT) or 300) * 1000; if #p == 0 then return end; local info = require("nvim-treesitter.config").get_install_dir("parser-info"); local half = vim.tbl_filter(function(l) return not vim.uv.fs_stat(vim.fs.joinpath(info, l .. ".revision")) end, p); if #half > 0 and ts.install(half, { force = true }):wait(ms) == false then error("could not repair: " .. table.concat(half, ", "), 0) end; if ts.update(p):wait(ms) == false then error("a parser did not build", 0) end end)' \
+    -c 'lua __maint_try("parser builds", function() local s = tonumber(vim.env.MAINT_TS_TIMEOUT) or 300; local kids = vim.api.nvim_get_proc_children; local function builds() return vim.tbl_filter(function(c) local p = vim.api.nvim_get_proc(c); return type(p) == "table" and vim.tbl_contains({ "curl", "tar", "tree-sitter" }, p.name) end, kids(vim.fn.getpid())) end; local quiet; if vim.wait(s * 1000, function() if #builds() > 0 then quiet = nil; return false end; quiet = quiet or vim.uv.hrtime(); return vim.uv.hrtime() - quiet >= 1e9 end, 200) then return end; local function stop(pid) for _, c in ipairs(kids(pid)) do stop(c) end; vim.uv.kill(pid, "sigterm") end; vim.tbl_map(stop, builds()); error("still building after " .. s .. "s, stopped", 0) end)' \
     -c 'lua __maint_try("MasonUpdate", function() require("mason"); vim.cmd("MasonUpdate") end)' \
     -c 'lua local f = _G.__maint_fail; if f == nil or #f > 0 then io.stderr:write("maint: neovim: " .. (f and table.concat(f, " | ") or "the setup -c never ran") .. "\n"); vim.cmd("cq") end' \
     "+qa!"
