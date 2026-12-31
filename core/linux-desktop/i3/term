@@ -12,14 +12,20 @@ if [[ "${1:-}" == --dropdown ]]; then
   i3-msg -q '[class="^(dropdown|com\.dotgibson\.dropdown)$"] scratchpad show' 2>/dev/null && exit
   # none yet: start one, unless the last press is still starting it (exec below keeps the pid)
   pidfile="${XDG_RUNTIME_DIR:-$HOME/.cache}/dropdown${DISPLAY:-}.pid"
-  read -r pid 2>/dev/null <"$pidfile" && grep -qE 'bash|term|ghostty|alacritty' "/proc/$pid/comm" 2>/dev/null && exit
+  read -r pid 2>/dev/null <"$pidfile" &&
+    { cat "/proc/$pid/comm" 2>/dev/null || ps -o comm= -p "$pid" 2>/dev/null; } | # FreeBSD has no /proc
+    grep -qE 'bash|term|ghostty|alacritty' && exit
   echo $$ >"$pidfile"
 fi
 here="$(dirname "$(readlink -f "$0")")"
 # Desktop terminals share their own tmux session, `desktop`, not the `main` one an ssh
 # login attaches to, so the two never mirror each other. The OS layer's auto-attach reads
 # DOTFILES_TMUX_SESSION; DEBIAN_TMUX_SESSION is the older name dotfiles-Debian used first.
-export DOTFILES_TMUX_SESSION="${DOTFILES_TMUX_SESSION:-desktop}"
+# The drop-down has a session of its own: sharing `desktop` would shrink the window behind
+# it to the drop-down's size, and tmux fills the rest of that window with dots.
+session=desktop
+[[ "${1:-}" == --dropdown ]] && session=dropdown
+export DOTFILES_TMUX_SESSION="${DOTFILES_TMUX_SESSION:-$session}"
 export DEBIAN_TMUX_SESSION="${DEBIAN_TMUX_SESSION:-$DOTFILES_TMUX_SESSION}"
 want="$(head -1 "$HOME/.config/dotfiles/desktop-terminal" 2>/dev/null)"
 if [[ -z "$want" ]]; then

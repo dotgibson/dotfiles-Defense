@@ -1,0 +1,78 @@
+# lib/home-tools.tsv — the pinned, SHA-256-verified downloads `./bootstrap.sh --home-only`
+# installs on a box where nobody can run the package manager: the shell, the editor, tmux and
+# the command-line tools. Read by blib_install_home_tools (lib/home-lib.sh), which installs
+# lib/tool-assets.tsv's tools after these.
+#
+# Same TAB-separated columns as lib/tool-assets.tsv, and one more:
+#   min      optional: the oldest version Core can use. A SYSTEM copy older than this is
+#            passed over and the pin is installed; one that is new enough is left alone.
+# A `bins` that starts with @ is a program that needs its own files beside it (Neovim's
+# runtime, zsh's functions): the whole folder goes to ~/.local/opt/<name>-<version> and the
+# named binary is linked into ~/.local/bin.
+#
+# Linux only. Static builds wherever upstream has one, so the system's libc does not matter.
+# Bump a version on both rows, then: make update-tool-assets
+# name	version	arch	libc	bins	sha256	url	min
+zsh	6.1.1	x86_64	any	@bin/zsh	6df668fb6e9a12874e0d80518d582f2e99e512d4a4532fa73d938360aaddc838	https://github.com/romkatv/zsh-bin/releases/download/v{V}/zsh-5.8-linux-x86_64.tar.gz
+zsh	6.1.1	aarch64	any	@bin/zsh	5caca77bcdaa218ec12e79f2e65c53c39058e0ed4f4f299991d18a800ca7c06d	https://github.com/romkatv/zsh-bin/releases/download/v{V}/zsh-5.8-linux-aarch64.tar.gz
+tmux	3.8a	x86_64	any	tmux	246a351ab97115f5ed73b76e34cf483e7fdfbee36ba0b1d2ccac6b3210b59c20	https://github.com/tmux/tmux-builds/releases/download/v{V}/tmux-{V}-linux-x86_64.tar.gz
+tmux	3.8a	aarch64	any	tmux	8ded7724c932105d36caa6a3ba841f9dd4f31ae825c4c5e1edce8fd9a30ecca2	https://github.com/tmux/tmux-builds/releases/download/v{V}/tmux-{V}-linux-arm64.tar.gz
+nvim	0.12.5	x86_64	gnu	@bin/nvim	bce0f56eda1f1b1db6eee8f4133d7a38813ea07933837dd1777411ca384c6875	https://github.com/neovim/neovim/releases/download/v{V}/nvim-linux-x86_64.tar.gz	0.12.0
+nvim	0.12.5	aarch64	gnu	@bin/nvim	1aa5ca085249580ae0f91eb14f27ec0919773ff2d99a163d03f3d6c21ac29725	https://github.com/neovim/neovim/releases/download/v{V}/nvim-linux-arm64.tar.gz	0.12.0
+fzf	0.77.0	x86_64	any	fzf	20d43040c0e5f188a0c7b24590dd77b7a8ad511dadd37407312ecbdeb7a28831	https://github.com/junegunn/fzf/releases/download/v{V}/fzf-{V}-linux_amd64.tar.gz
+fzf	0.77.0	aarch64	any	fzf	9411e9793b2f01e355b01ff20e9ebf31eed485b8ff85c9fd9ce0e8ef22f52c3e	https://github.com/junegunn/fzf/releases/download/v{V}/fzf-{V}-linux_arm64.tar.gz
+eza	0.23.5	x86_64	any	eza	e06eebab74b73d6b7d51a796a353824b001bea82df077706382e100815d28904	https://github.com/eza-community/eza/releases/download/v{V}/eza_x86_64-unknown-linux-musl.tar.gz
+eza	0.23.5	aarch64	gnu	eza	40b87ae8628aa2ff0f0d2dc24ab52f689631366385c3da630bae745671fd71ec	https://github.com/eza-community/eza/releases/download/v{V}/eza_aarch64-unknown-linux-gnu.tar.gz
+bat	0.27.0	x86_64	any	bat	350b244087c555d316f82c3c2ee45e3273b4dac2530890be892452eb8aa3d22c	https://github.com/sharkdp/bat/releases/download/v{V}/bat-v{V}-x86_64-unknown-linux-musl.tar.gz
+bat	0.27.0	aarch64	any	bat	4a071fc6bcf3cd6eca70981b172cf0f0e25ba8caa286daddaf4303576172f9bd	https://github.com/sharkdp/bat/releases/download/v{V}/bat-v{V}-aarch64-unknown-linux-musl.tar.gz
+fd	10.5.2	x86_64	any	fd	7e2d07fa2b8807642aaec67b7e2972a9fbe4db26fcb340a7372392db42b26694	https://github.com/sharkdp/fd/releases/download/v{V}/fd-v{V}-x86_64-unknown-linux-musl.tar.gz
+fd	10.5.2	aarch64	any	fd	63ea52cb31586e6d98efa2f06d73d542f16c7d0c4af0f07b579aaf9714cf907a	https://github.com/sharkdp/fd/releases/download/v{V}/fd-v{V}-aarch64-unknown-linux-musl.tar.gz
+rg	16.0.0	x86_64	any	rg	54268ab4643c00a290a29b0086066d64b3f56236dd805ec64629a86f9bd29fd0	https://github.com/BurntSushi/ripgrep/releases/download/{V}/ripgrep-{V}-x86_64-unknown-linux-musl.tar.gz
+rg	16.0.0	aarch64	any	rg	374f1886be881e8e8683d7107278f7af1b6017fda75eb97de71f5783f42b0110	https://github.com/BurntSushi/ripgrep/releases/download/{V}/ripgrep-{V}-aarch64-unknown-linux-musl.tar.gz
+zoxide	0.11.0	x86_64	any	zoxide	566b8401ac2bf1bb8e3c7f823fc7061624b86ad330862ba99bcebd478dce19b0	https://github.com/ajeetdsouza/zoxide/releases/download/v{V}/zoxide-{V}-x86_64-unknown-linux-musl.tar.gz
+zoxide	0.11.0	aarch64	any	zoxide	e45793bd38b9ef8aedfda080180a8e34a34ff09a66b0c01f4c610d7ef0ee1bf5	https://github.com/ajeetdsouza/zoxide/releases/download/v{V}/zoxide-{V}-aarch64-unknown-linux-musl.tar.gz
+starship	1.28.1	x86_64	any	starship	e37c84a07c3ed34da273934c2474380ddac1f1c67a6593051e8a938b04e3e168	https://github.com/starship/starship/releases/download/v{V}/starship-x86_64-unknown-linux-musl.tar.gz	1.28.0
+starship	1.28.1	aarch64	any	starship	d75976c3c9dc52da148657e7615ac04f7aa93ae0c87e5c67cd938e252812bdb4	https://github.com/starship/starship/releases/download/v{V}/starship-aarch64-unknown-linux-musl.tar.gz	1.28.0
+atuin	18.29.0	x86_64	any	atuin	69b19c4b4eed11dcea413d1b43364cb0b31b649b9fc82ebd16d55b1f7e03eb74	https://github.com/atuinsh/atuin/releases/download/v{V}/atuin-x86_64-unknown-linux-musl.tar.gz
+atuin	18.29.0	aarch64	any	atuin	1bd68ef35b39188d004664b5a66227f7fe2c73b599fdf5b4dfca0589fccd7b3c	https://github.com/atuinsh/atuin/releases/download/v{V}/atuin-aarch64-unknown-linux-musl.tar.gz
+mise	2026.12.21	x86_64	any	mise	b6902dbe399d482f7caecdd7115d674d029a522267854e3986f399868bc30db1	https://github.com/jdx/mise/releases/download/v{V}/mise-v{V}-linux-x64-musl.tar.gz
+mise	2026.12.21	aarch64	any	mise	08f62264fa65d275b898fce61d66516658825fa644e0852673955565c60d6fa3	https://github.com/jdx/mise/releases/download/v{V}/mise-v{V}-linux-arm64-musl.tar.gz
+delta	0.26.2	x86_64	any	delta	1f7d1d415cf26e880161d6dd5ae622d88e5c9d58a70878e35fb2a66014c3a202	https://github.com/dandavison/delta/releases/download/{V}/delta-{V}-x86_64-unknown-linux-musl.tar.gz
+delta	0.26.2	aarch64	gnu	delta	505a95239df7a6fd958d22d4da9849b6873dcb64a73ee7bdec856535d30b5cca	https://github.com/dandavison/delta/releases/download/{V}/delta-{V}-aarch64-unknown-linux-gnu.tar.gz
+lazygit	0.69.0	x86_64	any	lazygit	d4455e225c3bf0647175fec5469ba0bd0e356f165d6606c0ea7691d7d1f08108	https://github.com/jesseduffield/lazygit/releases/download/v{V}/lazygit_{V}_linux_x86_64.tar.gz
+lazygit	0.69.0	aarch64	any	lazygit	ab0770a6fc15f30642f0840b7fa36c50f718b153c4c1d5f81516249b8b3f6f93	https://github.com/jesseduffield/lazygit/releases/download/v{V}/lazygit_{V}_linux_arm64.tar.gz
+gh	2.108.0	x86_64	any	gh	09e70fd99387e52be0194131aafbac111d3404970ccc0a936f77654bba5f691e	https://github.com/cli/cli/releases/download/v{V}/gh_{V}_linux_amd64.tar.gz
+gh	2.108.0	aarch64	any	gh	46bb1b078dc84ce817b6a14dc1eeb3e1d7c7e6c16f61a84b73ed8a2f4466df02	https://github.com/cli/cli/releases/download/v{V}/gh_{V}_linux_arm64.tar.gz
+jq	1.8.2	x86_64	any	jq	b1c22172dd303f3be49e935aa56aa48a8b7a46e0bc838b4997d3bb451495870f	https://github.com/jqlang/jq/releases/download/jq-{V}/jq-linux-amd64
+jq	1.8.2	aarch64	any	jq	8b85c817833814ddca00a144c33705546355afccf0cf39b188f3cdb48b852309	https://github.com/jqlang/jq/releases/download/jq-{V}/jq-linux-arm64
+yq	4.55.1	x86_64	any	yq	6e92be74575f4a03255b0aff9f7fcba37071a26c955387d4f62ca21ed4e190e9	https://github.com/mikefarah/yq/releases/download/v{V}/yq_linux_amd64
+yq	4.55.1	aarch64	any	yq	69d0349df0e6b6bcedc7261d4672c09169505fbbbce277e4a20dcec8ee7580e9	https://github.com/mikefarah/yq/releases/download/v{V}/yq_linux_arm64
+btop	1.4.8	x86_64	any	btop	af589cf82cc9ea9c29ce050b9239a13bef2d1492256d476156e1054a42ce89ad	https://github.com/aristocratos/btop/releases/download/v{V}/btop-x86_64-unknown-linux-musl.tar.gz
+btop	1.4.8	aarch64	any	btop	95328e26ab08f42033af26628e2d169206a5a420f35669ce17459ef85114c14c	https://github.com/aristocratos/btop/releases/download/v{V}/btop-aarch64-unknown-linux-musl.tar.gz
+dust	1.2.8	x86_64	any	dust	4480bb9a3936f23cd9a1d5681618821f7f431ae47af0794be99f2baa5a88a60f	https://github.com/bootandy/dust/releases/download/v{V}/dust-v{V}-x86_64-unknown-linux-musl.tar.gz
+dust	1.2.8	aarch64	any	dust	02140655d64a490e1b1486ae4b55ff797c2e69666e1993cc3c42a2885e169d3c	https://github.com/bootandy/dust/releases/download/v{V}/dust-v{V}-aarch64-unknown-linux-musl.tar.gz
+duf	0.9.1	x86_64	any	duf	5add851e7062c5e56939abb664705e4d14fa2d06289490aff31d51f153832de7	https://github.com/muesli/duf/releases/download/v{V}/duf_{V}_linux_x86_64.tar.gz
+duf	0.9.1	aarch64	any	duf	22ea0ad29f6610bf443aa351e600de97e47a9b380ef58316606a84bb8f595216	https://github.com/muesli/duf/releases/download/v{V}/duf_{V}_linux_arm64.tar.gz
+procs	0.14.12	x86_64	any	procs	81964faf9d5cd0e9f399d5d0954fb6fe4d4d9f7d3cbec4507633df5a45b11713	https://github.com/dalance/procs/releases/download/v{V}/procs-v{V}-x86_64-linux.zip
+procs	0.14.12	aarch64	any	procs	74b4f82acc6fe553cbd5af20ba0baac420b42bef9bb0cbb38fef14b8317d9f91	https://github.com/dalance/procs/releases/download/v{V}/procs-v{V}-aarch64-linux.zip
+sd	1.1.0	x86_64	any	sd	02f00f4777d43e8e95b7b8d49e1a0d6e502fed4b8e79c1c8b8063857a30caa2e	https://github.com/chmln/sd/releases/download/v{V}/sd-v{V}-x86_64-unknown-linux-musl.tar.gz
+sd	1.1.0	aarch64	any	sd	ec8c93c0533ff21f4851d11566808d4082544baf063d9b96ea77c27e98b7cd99	https://github.com/chmln/sd/releases/download/v{V}/sd-v{V}-aarch64-unknown-linux-musl.tar.gz
+glow	3.1.1	x86_64	any	glow	0eafdea6f82368a37e988c55c27def515bc04665c83192d1099a9029a879525d	https://github.com/charmbracelet/glow/releases/download/v{V}/glow_{V}_Linux_x86_64.tar.gz
+glow	3.1.1	aarch64	any	glow	d3d0bccc7de6790e5e8d0257e30b383e3c5601e785ef69b7174cae88cb78b0b2	https://github.com/charmbracelet/glow/releases/download/v{V}/glow_{V}_Linux_arm64.tar.gz
+gum	2.0.2	x86_64	any	gum	d842e06d93dbed90af48cb8dd10698db6f22e331fc40346bb37bbc753109edc2	https://github.com/charmbracelet/gum/releases/download/v{V}/gum_{V}_Linux_x86_64.tar.gz
+gum	2.0.2	aarch64	any	gum	8ebf8b54ec1e8c81f2bb58b59ff9b70998186a4d11375f0cf357b80e0ccfa1d5	https://github.com/charmbracelet/gum/releases/download/v{V}/gum_{V}_Linux_arm64.tar.gz
+tldr	1.9.1	x86_64	any	tldr	5a9c3f0691b9cf375ee5c99de802885f3d50498cf686a539e2ddda028eb6b4f6	https://github.com/tealdeer-rs/tealdeer/releases/download/v{V}/tealdeer-linux-x86_64-musl
+tldr	1.9.1	aarch64	any	tldr	247746dd2d18f0135da79b849bb6b49e45262e2fe4318adfc3082dc6ce3ee968	https://github.com/tealdeer-rs/tealdeer/releases/download/v{V}/tealdeer-linux-aarch64-musl
+carapace	1.8.6	x86_64	any	carapace	d9e4b66ff3085a92637baa77f5543f3e1d1344414e0c1086871e9cd4645532ae	https://github.com/carapace-sh/carapace-bin/releases/download/v{V}/carapace-bin_{V}_linux_amd64.tar.gz
+carapace	1.8.6	aarch64	any	carapace	38757844ffcecb792767d66a68479711997400c36b7b8bc94686dd608b26683d	https://github.com/carapace-sh/carapace-bin/releases/download/v{V}/carapace-bin_{V}_linux_arm64.tar.gz
+sesh	2.39.0	x86_64	any	sesh	c51a043c4ab7dd06ec842e10fdd86933aecfc77231772e50b4a5a7705b65bae0	https://github.com/joshmedeski/sesh/releases/download/v{V}/sesh_Linux_x86_64.tar.gz
+sesh	2.39.0	aarch64	any	sesh	dc039ea71eadc1e971139a626813670ef12555c5995e45f70277635c283a485d	https://github.com/joshmedeski/sesh/releases/download/v{V}/sesh_Linux_arm64.tar.gz
+tree-sitter	0.27.3	x86_64	gnu	tree-sitter	7e2749220beb2aa6cfdde777b71539bd6dfbbcaf6ad5ecf5c2fe19eeeabb2c6e	https://github.com/tree-sitter/tree-sitter/releases/download/v{V}/tree-sitter-linux-x64.gz	0.26.1
+tree-sitter	0.27.3	aarch64	gnu	tree-sitter	e6f441fac912f570d5acb20102207d72ed7dd45ce4f14db6396e1a72efbbb1e5	https://github.com/tree-sitter/tree-sitter/releases/download/v{V}/tree-sitter-linux-arm64.gz	0.26.1
+uv	0.14.0	x86_64	any	uv,uvx	faea6f7a44be208b108a0356a889cad02491e558920276c8622cf8c9d2caca08	https://github.com/astral-sh/uv/releases/download/{V}/uv-x86_64-unknown-linux-musl.tar.gz
+uv	0.14.0	aarch64	any	uv,uvx	b2e6fd5c9810c7a510850c23d53b673c46c38cbdf88c20c20a4e2f2fcc6c699c	https://github.com/astral-sh/uv/releases/download/{V}/uv-aarch64-unknown-linux-musl.tar.gz
+git-absorb	0.9.0	x86_64	any	git-absorb	517b442260a38617b05df0078b9e659b95068fabe8d0a83a33589d15f198d9a7	https://github.com/tummychow/git-absorb/releases/download/{V}/git-absorb-{V}-x86_64-unknown-linux-musl.tar.gz
+xh	0.26.3	x86_64	any	xh	cbbf53bd76007d57d95e4bed8ba7fb3b7fcec22af4bdfc1ff119cd5de351e74f	https://github.com/ducaale/xh/releases/download/v{V}/xh-v{V}-x86_64-unknown-linux-musl.tar.gz
+xh	0.26.3	aarch64	any	xh	a45d8cb6c234c6850f9fc2395fc3544ab7691fb511237f00179aedba1bcd525e	https://github.com/ducaale/xh/releases/download/v{V}/xh-v{V}-aarch64-unknown-linux-musl.tar.gz
+direnv	2.38.2	x86_64	any	direnv	148820a187930d36ca6a204504e5cdb30d8396cd1a97e64c3b3f10d793c11247	https://github.com/direnv/direnv/releases/download/v{V}/direnv.linux-amd64
+direnv	2.38.2	aarch64	any	direnv	ec2a32dbe2f19dd085bd9315a1b4ea88b55ec288aa7eabe8723490baf466cb23	https://github.com/direnv/direnv/releases/download/v{V}/direnv.linux-arm64

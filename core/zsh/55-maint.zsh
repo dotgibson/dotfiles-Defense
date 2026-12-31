@@ -526,7 +526,8 @@ $record" >"$_MAINT_AUTO" || return 1
   fi
   # A user timer runs only while you are logged in, unless your account lingers.
   if [[ "$(_maint_scheduler)" == systemd ]] && (($+commands[loginctl])); then
-    loginctl enable-linger 2>/dev/null </dev/null || sudo loginctl enable-linger "$USER" ||
+    # --no-ask-password: root needs no polkit helper, and a box without one prints an error.
+    loginctl enable-linger 2>/dev/null </dev/null || sudo loginctl --no-ask-password enable-linger "$USER" ||
       _core_hint "it will run only while you are logged in; to change that: sudo loginctl enable-linger $USER"
   fi
 }
@@ -609,7 +610,11 @@ RandomizedDelaySec=300
 WantedBy=timers.target
 EOF
     systemctl --user daemon-reload
-    systemctl --user enable --now dotfiles-maint.timer
+    # A refusal here (no user session bus, say) means nothing will run, so stop before the ✓.
+    if ! systemctl --user enable --now dotfiles-maint.timer; then
+      _core_err "maint-install: systemd did not start the timer, so nothing is scheduled"
+      return 1
+    fi
     _core_ok "systemd user timer installed for $when — next runs:"
     systemctl --user list-timers dotfiles-maint.timer --no-pager 2>/dev/null
     [[ "$auto" == --auto ]] || _core_hint "headless/server box you're not always logged into? run: loginctl enable-linger $USER"
@@ -641,10 +646,20 @@ EOF
 </dict></plist>
 EOF
     launchctl unload "$plist" 2>/dev/null
-    launchctl load "$plist" && _core_ok "launchd agent installed for $when (com.dotfiles.maint)"
+    if ! launchctl load "$plist"; then
+      _core_err "maint-install: launchd did not load the job, so nothing is scheduled"
+      return 1
+    fi
+    _core_ok "launchd agent installed for $when (com.dotfiles.maint)"
     ;;
   cron)
     local marker="# dotfiles-maint"
+    # SCHEDULER=cron is what the OS repo DECLARED, not proof that this box has cron.
+    if ! command -v crontab >/dev/null 2>&1; then
+      _core_err "maint-install: this box has no crontab command, so nothing is scheduled"
+      _core_hint "install a cron daemon and start it, then run maint-install again"
+      return 1
+    fi
     # cron hands the command field to /bin/sh, so a leading `PATH=…` is just an
     # env-prefixed command — and it stays local to this job, unlike a bare `PATH=`
     # crontab line, which would silently re-point every OTHER job in the table.
@@ -674,7 +689,10 @@ EOF
     (
       crontab -l 2>/dev/null | grep -vF "$marker"
       print -r -- "$mm $hh * * * PATH=$cron_path /usr/bin/env bash $cron_runner $marker"
-    ) | crontab -
+    ) | crontab - || {
+      _core_err "maint-install: crontab refused the new entry, so nothing is scheduled"
+      return 1
+    }
     _core_ok "cron entry installed for $when"
     crontab -l 2>/dev/null | grep -F "$marker"
     ;;

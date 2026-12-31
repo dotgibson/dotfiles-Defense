@@ -36,6 +36,16 @@ pill() { # pill <accent-hex> <text>
 # Tunnel interfaces in priority order (OpenVPN / WireGuard / Tailscale / macOS utun)
 TUN_IFACES=(tun0 tun1 tun2 wg0 wg1 proton0 nordlynx tailscale0 utun3 utun4 utun5)
 
+# if_ip <interface> — its IPv4 address, where there is no `ip` command. macOS has ipconfig;
+# FreeBSD has only ifconfig.
+if_ip() {
+  if command -v ipconfig >/dev/null 2>&1; then
+    ipconfig getifaddr "$1" 2>/dev/null
+  else
+    ifconfig "$1" inet 2>/dev/null | awk '$1 == "inet" {print $2; exit}'
+  fi
+}
+
 tun_ip() {
   local i addr
   if command -v ip >/dev/null 2>&1; then # Linux / WSL
@@ -46,9 +56,9 @@ tun_ip() {
         return 0
       }
     done
-  elif command -v ipconfig >/dev/null 2>&1; then # macOS / BSD
+  else # macOS / FreeBSD
     for i in "${TUN_IFACES[@]}"; do
-      addr=$(ipconfig getifaddr "$i" 2>/dev/null)
+      addr=$(if_ip "$i")
       [[ -n "$addr" ]] && {
         printf '%s\t%s' "$i" "$addr"
         return 0
@@ -65,7 +75,7 @@ lan_ip() {
   elif command -v route >/dev/null 2>&1; then
     local dev
     dev=$(route -n get default 2>/dev/null | awk '/interface:/{print $2}')
-    [[ -n "$dev" ]] && ipconfig getifaddr "$dev" 2>/dev/null
+    [[ -n "$dev" ]] && if_ip "$dev"
   fi
 }
 

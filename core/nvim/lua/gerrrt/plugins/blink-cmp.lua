@@ -12,15 +12,24 @@
 -- VERSION: pinned to v1 — blink V2 is in active development with breaking changes.
 -- KEYMAPS: kept identical to your nvim-cmp setup (C-j/C-k move, C-b/C-f docs, C-Space, C-e, CR).
 -- ================================================================================================
+-- LuaSnip's Makefile is GNU-only. On FreeBSD `make` is BSD make, which stops at it, and GNU make is
+-- `gmake`; everywhere else the plain name is GNU's.
+local make
+if vim.fn.has("bsd") == 1 and vim.fn.executable("gmake") == 1 then
+	make = "gmake"
+elseif vim.fn.has("win32") == 0 then
+	make = "make"
+end
+
 return {
 	"saghen/blink.cmp",
 	version = "1.*", -- prebuilt Rust fuzzy binary ships with tagged releases
 	event = "InsertEnter",
 	dependencies = {
 		"rafamadriz/friendly-snippets",
-		-- install_jsregexp needs make + a C toolchain, absent on stock Windows; skip the build there.
+		-- install_jsregexp needs GNU make + a C toolchain, absent on stock Windows; skip the build there.
 		-- LuaSnip degrades gracefully without jsregexp (only regex-transform snippets are affected).
-		{ "L3MON4D3/LuaSnip", version = "v2.*", build = vim.fn.has("win32") == 0 and "make install_jsregexp" or nil },
+		{ "L3MON4D3/LuaSnip", version = "v2.*", build = make and make .. " install_jsregexp" or nil },
 	},
 	---@module 'blink.cmp'
 	---@type blink.cmp.Config

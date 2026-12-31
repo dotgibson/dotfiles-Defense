@@ -2,7 +2,7 @@
 # ──────────────────────────────────────────────────────────────────────────────
 # The PORTABLE git config — identical on every machine. The two OS/private bits
 # layer in via the [include] directives at the very bottom:
-#   • credential helper, global excludesfile, gpg program  -> os/<distro>.gitconfig
+#   • general credential helper, global excludesfile, gpg program  -> os/<distro>.gitconfig
 #   • identity (name/email/signingkey)                      -> local.gitconfig (never tracked)
 # Git applies includes in order (later wins) and SILENTLY IGNORES missing ones,
 # so this file is safe to symlink everywhere even before those layers exist.
@@ -142,6 +142,18 @@
 # ── URL rewrites — push via SSH, clone via HTTPS ──────────────────────────────
 [url "git@github.com:"]
 	pushInsteadOf = https://github.com/
+
+# ── GitHub sign-in over HTTPS — use gh's login ───────────────────────────────
+# Declared here so that `gh auth login` has nothing to write: when gh is not already the
+# helper it adds itself to ~/.gitconfig, which is a symlink to THIS file, and a checkout with
+# an edited file gets no more releases from the daily job. Same on every machine, so it is
+# Core's; the general helper stays with the OS layer and still answers when gh is not signed
+# in. Keep the bare name `gh`: its path differs per OS. (`gh auth setup-git` writes here
+# regardless; don't run it. Undo: `git restore core/git/gitconfig`.)
+[credential "https://github.com"]
+	helper = !gh auth git-credential
+[credential "https://gist.github.com"]
+	helper = !gh auth git-credential
 
 # ── Aliases ───────────────────────────────────────────────────────────────────
 [alias]

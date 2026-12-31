@@ -117,6 +117,13 @@ linux-desktop/
 #    package (yazi, viddy, ouch, jnv, ast-grep, hyperfine, watchexec, jj). Read by
 #    blib_install_tool_assets; refresh with scripts/update-tool-assets.sh. ─────────────
 lib/tool-assets.tsv
+# ── the home-folder install (`./bootstrap.sh --home-only`): no admin rights, for SteamOS,
+#    Bazzite and machines you do not administer. The lib is sourced by blib_main on that flag
+#    or on the marker it leaves; the table pins the shell, editor, tmux and CLI tools; the
+#    capabilities file replaces the OS repo's, whose verbs all need root. ─────────────────
+lib/home-lib.sh
+lib/home-tools.tsv
+lib/home.capabilities
 # ── jujutsu (jj) — OPT-IN colocated git companion; symlinked to ~/.config/jj/config.toml.
 #    Additive — never replaces git. Inert without the jj binary; zsh aliases are HAVE_JJ-gated.
 #    Not a .zsh module, so bootstrap links it explicitly (like starship/lazygit above). ──

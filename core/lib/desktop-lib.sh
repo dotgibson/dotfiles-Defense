@@ -6,7 +6,7 @@
 #
 #   the OS repo   declares bootstrap_desktop(), which installs the packages: their names
 #                 differ on every distro. Declaring it is what turns `--desktop` on.
-#   this file     everything that is the same on every distro: the bar's font, xrdp and the
+#   this file     everything that is the same on every distro (and FreeBSD): the bar's font, xrdp and the
 #                 SPICE agent as services, and the links under $CONFIG + ~/.xsession.
 #
 # A sourced library: no shebang, mode 100644, bash 3.2-safe, uses bootstrap-lib.sh's helpers.
@@ -115,6 +115,18 @@ _blib_xrdp_configure() {
   done
 }
 
+# _blib_xrdp_runit — the two services for runit (Void), which upstream ships no scripts for.
+# Both keep their own logs in /var/log, so only what they say before that opens is passed on.
+_blib_xrdp_runit() {
+  local s
+  [[ -d "${_BLIB_RUNIT:-}/etc/runit/runsvdir" ]] || return 0
+  for s in xrdp-sesman xrdp; do
+    printf '%s\n' '#!/bin/sh' '# written by dotfiles-core lib/desktop-lib.sh' \
+      "exec /usr/local/sbin/$s --nodaemon >/dev/null" |
+      _blib_desktop_put 0755 "${_BLIB_RUNIT:-}/etc/sv/$s/run" || return 1
+  done
+}
+
 # blib_build_xrdp — xrdp + its Xorg driver from pinned source. For bootstrap_desktop() on a
 # distro with no package (Arch has one only in the AUR, Gentoo none), after it has installed
 # the build tools. An xrdp from anywhere else is left alone. The driver is tied to the X
@@ -132,7 +144,7 @@ blib_build_xrdp() {
   blib_say "xrdp + xorgxrdp from source (pinned commits; a few minutes)"
   if { _blib_xrdp_source xrdp "$_BLIB_XRDP_COMMIT" "$tmp" &&
     _blib_xrdp_source xorgxrdp "$_BLIB_XORGXRDP_COMMIT" "$tmp" &&
-    _blib_xrdp_compile "$tmp" && _blib_xrdp_configure &&
+    _blib_xrdp_compile "$tmp" && _blib_xrdp_configure && _blib_xrdp_runit &&
     printf '%s\n' "$want" | _blib_desktop_put 0644 "$stamp"; } >"$log" 2>&1; then
     [[ -d /run/systemd/system ]] && _blib_priv systemctl daemon-reload
     blib_ok "xrdp built and installed into /usr/local"
@@ -153,12 +165,25 @@ _blib_desktop_put() {
   return "$rc"
 }
 
-# _blib_desktop_service <name>… — enable + start each service this box has, on systemd or
-# OpenRC. A name with no unit is skipped; one that will not start is reported. Off a live
-# init (a container, a chroot) there is nothing to start. OpenRC calls a daemon started once it
+# _blib_runit_up <service dir> — runit looks for new links every five seconds, so give it time
+# to notice this one; then the service has to be up, and still up a moment later.
+_blib_runit_up() {
+  local i
+  for ((i = 0; i < 15; i++)); do
+    _blib_priv sv start "$1" >/dev/null 2>&1 && break
+    sleep 1
+  done
+  sleep 1
+  [[ "$(_blib_priv sv status "$1" 2>/dev/null)" == run:* ]]
+}
+
+# _blib_desktop_service <name>… — enable + start each service this box has, on systemd,
+# OpenRC, runit or FreeBSD's rc.d (whose rc.conf names use _ where the script has -). A name
+# with no unit is skipped; one that will not start is reported. Off a live init (a container, a
+# chroot) there is nothing to start; runit's link is made anyway, and works from the next boot. OpenRC calls a daemon started once it
 # has forked, so ask again a moment later whether it is still up.
 _blib_desktop_service() {
-  local s
+  local s rt="${_BLIB_RUNIT:-}"
   for s in "$@"; do
     if [[ -d /run/systemd/system ]]; then
       systemctl cat "$s" >/dev/null 2>&1 || continue
@@ -168,17 +193,34 @@ _blib_desktop_service() {
       { _blib_priv rc-update add "$s" default && _blib_priv rc-service --ifstopped "$s" start &&
         sleep 1 && _blib_priv rc-service "$s" status; } >/dev/null 2>&1 ||
         blib_note_fail "$s: could not enable the service — rc-service $s status"
+    elif [[ -x "$rt/etc/sv/$s/run" && -d "$rt/etc/runit/runsvdir/default" ]]; then
+      if ! { [[ -L "$rt/etc/runit/runsvdir/default/$s" ]] ||
+        _blib_priv ln -s "/etc/sv/$s" "$rt/etc/runit/runsvdir/default/$s"; } ||
+        { [[ -d "$rt/run/runit/runsvdir/current" ]] && ! _blib_runit_up "$rt/run/runit/runsvdir/current/$s"; }; then
+        blib_note_fail "$s: could not enable the service — sudo sv status $s"
+      fi
+    elif command -v sysrc >/dev/null 2>&1 && [[ -x "${_BLIB_RCD:-/usr/local/etc/rc.d}/$s" ]]; then
+      { _blib_priv sysrc "${s//-/_}_enable=YES" &&
+        { _blib_priv service "$s" status || { _blib_priv service "$s" start && sleep 1 &&
+          _blib_priv service "$s" status; }; }; } >/dev/null 2>&1 ||
+        blib_note_fail "$s: could not enable the service — sudo service $s start"
     fi
   done
 }
 
-# _blib_desktop_xrdp_session — make an RDP login run ~/.xsession.
+# _blib_desktop_xrdp_dir — where this box keeps xrdp's settings: FreeBSD's package uses
+# /usr/local/etc, everything else (the source build above too) /etc.
+_blib_desktop_xrdp_dir() {
+  if [[ ! -d /etc/xrdp && -d /usr/local/etc/xrdp ]]; then echo /usr/local/etc/xrdp; else echo /etc/xrdp; fi
+}
+
+# _blib_desktop_xrdp_session <confdir> — make an RDP login run ~/.xsession.
 # Debian's xrdp hands the session to /etc/X11/Xsession, which runs ~/.xsession already.
 # Elsewhere xrdp's startwm.sh picks its own default (Arch and Alpine never look at the file),
 # so point sesman at a small wrapper that does, and falls back to startwm.sh for a user who
 # has no ~/.xsession.
 _blib_desktop_xrdp_session() {
-  local ini=/etc/xrdp/sesman.ini wm=/usr/local/libexec/dotgibson-startwm new
+  local ini="$1/sesman.ini" wm=/usr/local/libexec/dotgibson-startwm new
   [[ -e /etc/X11/Xsession ]] && return 0
   if [[ ! -r "$ini" ]] || ! grep -q '^DefaultWindowManager=' "$ini"; then
     blib_note_fail "xrdp: no DefaultWindowManager in $ini — RDP will open the distro's own session, not i3"
@@ -190,10 +232,17 @@ _blib_desktop_xrdp_session() {
 # An RDP session is not a login shell: read the system profile, find or start a session bus,
 # then run the user's ~/.xsession, or xrdp's own default when there is none.
 [ -r /etc/profile ] && . /etc/profile
+# No language, or one that is not installed, turns every symbol in the terminal into "?".
+if command -v locale >/dev/null 2>&1; then
+  [ "$(locale charmap 2>/dev/null)" = UTF-8 ] || export LANG=C.UTF-8
+else
+  export LANG="${LANG:-C.UTF-8}"
+fi
 if [ -z "$DBUS_SESSION_BUS_ADDRESS" ] && [ -S "${XDG_RUNTIME_DIR:-/nonexistent}/bus" ]; then
   export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"
 fi
 start=/etc/xrdp/startwm.sh
+[ -x "$start" ] || start=/usr/local/etc/xrdp/startwm.sh
 [ -x "$HOME/.xsession" ] && start="$HOME/.xsession"
 if [ -z "$DBUS_SESSION_BUS_ADDRESS" ] && command -v dbus-run-session >/dev/null 2>&1; then
   exec dbus-run-session -- "$start"
@@ -209,7 +258,7 @@ WM
 # answers on 3389, without either: a TLS certificate (Alpine's package makes one only if openssl
 # was already there) and the X server sesman runs (Alpine's driver package does not pull it in).
 _blib_desktop_xrdp_ready() {
-  local d="$1" x tmp
+  local d="$1" x g tmp
   if [[ -r "$d/xrdp.ini" ]] && grep -q '^certificate=[[:space:]]*$' "$d/xrdp.ini" &&
     ! _blib_priv test -s "$d/cert.pem"; then
     tmp="$(mktemp -d)" || return 0
@@ -218,10 +267,11 @@ _blib_desktop_xrdp_ready() {
       _blib_desktop_put 0644 "$d/cert.pem" <"$tmp/cert.pem" &&
       _blib_desktop_put 0600 "$d/key.pem" <"$tmp/key.pem"; then
       # The daemon drops to this account where there is one, and has to read the key as it.
-      if grep -q '^xrdp:' /etc/group; then
-        { _blib_priv chgrp xrdp "$d/key.pem" && _blib_priv chmod 0640 "$d/key.pem"; } ||
-          blib_note_fail "xrdp: could not let the xrdp group read $d/key.pem — RDP will drop at the TLS handshake"
-      fi
+      for g in xrdp _xrdp; do # FreeBSD's is _xrdp
+        grep -q "^$g:" /etc/group || continue
+        { _blib_priv chgrp "$g" "$d/key.pem" && _blib_priv chmod 0640 "$d/key.pem"; } ||
+          blib_note_fail "xrdp: could not let the $g group read $d/key.pem — RDP will drop at the TLS handshake"
+      done
       blib_ok "xrdp: made a self-signed TLS certificate in $d"
     else
       blib_note_fail "xrdp: no TLS certificate in $d and could not make one (is openssl installed?) — RDP will not connect"
@@ -238,6 +288,7 @@ _blib_desktop_xrdp_ready() {
 # blib_desktop_services — the parts of the desktop that live outside $HOME: the SPICE agent
 # daemon, lightdm's resolution hook, and xrdp with its firewall port.
 blib_desktop_services() {
+  local conf
   # The session half (i3/spice-agent) refuses to run without the daemon, which stays idle on
   # a VM with no SPICE channel. Socket-activated on systemd, a plain service on OpenRC.
   # OpenRC would report a failed start without the channel, so ask for the device first there.
@@ -264,10 +315,13 @@ blib_desktop_services() {
   if grep -q '^ssl-cert:' /etc/group && grep -q '^xrdp:' /etc/passwd; then
     _blib_priv usermod -aG ssl-cert xrdp >/dev/null 2>&1 || true
   fi
-  _blib_desktop_xrdp_session
-  _blib_desktop_xrdp_ready /etc/xrdp
-  # On OpenRC nothing pulls these in: the bar's lock and power menu need logind (elogind).
-  if [[ -d /run/openrc ]]; then _blib_desktop_service dbus elogind; fi
+  conf="$(_blib_desktop_xrdp_dir)"
+  _blib_desktop_xrdp_session "$conf"
+  _blib_desktop_xrdp_ready "$conf"
+  # On OpenRC and runit nothing pulls these in: the bar's lock and power menu need logind (elogind).
+  # On FreeBSD the dbus service also writes the machine id that a session bus refuses to run without.
+  if [[ -d /run/openrc || (! -d /run/systemd/system && -d /etc/runit/runsvdir) ]]; then _blib_desktop_service dbus elogind
+  elif command -v sysrc >/dev/null 2>&1; then _blib_desktop_service dbus; fi
   _blib_desktop_service xrdp-sesman xrdp
   # Fedora and openSUSE run firewalld, which drops 3389 until told otherwise. Announced,
   # because it opens a port: --desktop means "reachable over RDP".
