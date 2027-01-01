@@ -164,6 +164,7 @@ update_one() {
 
   git -C "$repo" update-ref "$PREV" "$old" || return 1
   if ! git -C "$repo" merge -q --ff-only "$new"; then
+    git -C "$repo" update-ref -d "$PREV"
     say "$name: NOT updated: git could not move to $tag"
     return 1
   fi
@@ -171,6 +172,7 @@ update_one() {
   if relink "$repo" && shell_ok; then
     say "$name: updated to $tag (undo with: maint-run --undo)"
     : >"$CHANGED"
+    moved="$moved$repo"$'\n'
     note_pending "$repo" "$old" "$new"
     return 0
   fi
@@ -185,9 +187,12 @@ put_back() {
   local repo="$1" name="${1##*/}"
   if ! git -C "$repo" reset -q --keep "$PREV"; then
     say "$name: could NOT go back, because files changed meanwhile. By hand: git -C $repo reset --keep $PREV"
+    # That command needs the ref, so the cleanup at the end leaves this checkout's alone.
+    git -C "$repo" config --local dotfiles.stuckAt "$(git -C "$repo" rev-parse HEAD)"
     return 1
   fi
   git -C "$repo" config --local dotfiles.heldRelease "$2"
+  git -C "$repo" config --local --unset dotfiles.stuckAt
   git -C "$repo" update-ref -d "$PREV"
   git -C "$repo" update-ref -d "$NEXT" 2>/dev/null
   relink "$repo" || say "$name: relinking reported a problem (above)"
@@ -239,7 +244,19 @@ if [[ -z "$list" ]]; then
   exit 1
 fi
 rc=0
+moved="" # the checkouts this run updated, one per line
 while IFS= read -r r; do
   if [[ "$1" == undo ]]; then undo_one "$r" || rc=1; else update_one "$r" || rc=1; fi
 done <<<"$list"
+# Undo means the LAST update. Where this run moved one checkout and not another, the other's
+# refs are from an older run, and keeping them would let one undo take back both. The exception
+# is a checkout still on a release that could not be put back: its refs are the way out.
+if [[ -n "$moved" ]]; then
+  while IFS= read -r r; do
+    case $'\n'"$moved" in *$'\n'"$r"$'\n'*) continue ;; esac
+    [[ "$(git -C "$r" config --local --get dotfiles.stuckAt)" != "$(git -C "$r" rev-parse HEAD)" ]] || continue
+    git -C "$r" update-ref -d "$PREV"
+    git -C "$r" update-ref -d "$NEXT"
+  done <<<"$list"
+fi
 exit "$rc"

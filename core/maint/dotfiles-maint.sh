@@ -462,8 +462,28 @@ _here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # ── the dotfiles themselves: install a newer release, if there is one ─────────
 # FIRST, so the rest of the run is the new release's. DOTFILES_OFFLINE is the engagement-box
 # switch the editor already honours; a box that sets it stays on the release it has.
+#
+# It is exported by a zsh startup file, and no scheduler reads those: systemd, cron and launchd
+# all start this with it unset. So where it is unset, ask the shell that sets it. A shell that
+# does not answer counts as not offline, which is what unset always meant. A login shell, so
+# that .zprofile and .zlogin count too, and answering on fd 3, so nothing those files print is
+# taken for the answer.
+_ask_offline() {
+  local _own=() _ans
+  if [[ -n "${DOTFILES_OFFLINE+x}" ]] || ! have zsh; then return 0; fi
+  have setsid && _own=(setsid)
+  # shellcheck disable=SC2016  # for that shell to expand, not this one
+  _ans="$(DOTFILES_NO_AUTOTMUX=1 _to 60 ${_own[@]+"${_own[@]}"} \
+    zsh -l -i -c 'print -r -u3 -- "${DOTFILES_OFFLINE:-0}"' 3>&1 </dev/null >/dev/null 2>&1)"
+  [[ "$_ans" != 1 ]] || export DOTFILES_OFFLINE=1
+}
 if [[ "${MAINT_RESTARTED:-0}" != 1 ]]; then
   log "═══════════ dotfiles-maint start ($(uname -s) $(hostname 2>/dev/null)) ═══════════"
+fi
+# After a restart too: the runner that restarted this one may be older than the question.
+_ask_offline
+[[ "${DOTFILES_OFFLINE:-0}" != 1 ]] || log "DOTFILES_OFFLINE is set: no dotfiles release and no Mason upgrades"
+if [[ "${MAINT_RESTARTED:-0}" != 1 ]]; then
   if [[ "$MAINT_RELEASE" == 1 && "${DOTFILES_OFFLINE:-0}" != 1 ]]; then
     # No _to here: the script bounds each of its own steps, and killing it between the move
     # and the relink would leave the box half updated.
@@ -704,7 +724,10 @@ if have nvim; then
   # may reject them, which breaks the `:` line.
   # A parser whose install was cut off (nvim closed mid-build) has no parser-info/<lang>.revision,
   # and update() ERRORS on the first such file, so one of them stopped every parser updating, every
-  # day. Those are reinstalled first.
+  # day. Those are reinstalled first. So are the parsers they NEED: update() adds C to a list that
+  # has C++, and throws on C if the editor is still building it, as on a machine's first run.
+  # norm_languages makes the same list. One with no install_info is only rules, with no such file.
+  # User TSUpdate is how a config adds parsers of its own, so it is fired after the table is reread.
   #
   # BUILDS NOBODY WAITS FOR. Loading nvim-treesitter runs the editor config, which starts an
   # install for every parser that is MISSING and does not wait. +qa! then closed nvim over them:
@@ -726,7 +749,7 @@ if have nvim; then
     _to "$MAINT_NVIM_TIMEOUT" nvim --headless \
     -c 'lua if (vim.env.CFLAGS or "") == "" then vim.env.CFLAGS = "-O2" end; _G.__maint_fail = {}; _G.__maint_try = function(n, f) local ok, e = pcall(f); if not ok then table.insert(_G.__maint_fail, n .. ": " .. tostring(e)) end end' \
     -c 'lua __maint_try("Lazy sync", function() vim.cmd("Lazy! sync") end)' \
-    -c 'lua __maint_try("TSUpdate", function() local ts = require("nvim-treesitter"); local p = require("nvim-treesitter.config").get_installed("parsers"); local ms = (tonumber(vim.env.MAINT_TS_TIMEOUT) or 300) * 1000; if #p == 0 then return end; local info = require("nvim-treesitter.config").get_install_dir("parser-info"); local half = vim.tbl_filter(function(l) return not vim.uv.fs_stat(vim.fs.joinpath(info, l .. ".revision")) end, p); if #half > 0 and ts.install(half, { force = true }):wait(ms) == false then error("could not repair: " .. table.concat(half, ", "), 0) end; if ts.update(p):wait(ms) == false then error("a parser did not build", 0) end end)' \
+    -c 'lua __maint_try("TSUpdate", function() local ts = require("nvim-treesitter"); local p = require("nvim-treesitter.config").get_installed("parsers"); local ms = (tonumber(vim.env.MAINT_TS_TIMEOUT) or 300) * 1000; if #p == 0 then return end; local info = require("nvim-treesitter.config").get_install_dir("parser-info"); package.loaded["nvim-treesitter.parsers"] = nil; vim.api.nvim_exec_autocmds("User", { pattern = "TSUpdate" }); local known = require("nvim-treesitter.parsers"); local half = vim.tbl_filter(function(l) return known[l] and known[l].install_info and not vim.uv.fs_stat(vim.fs.joinpath(info, l .. ".revision")) end, require("nvim-treesitter.config").norm_languages(p, { unsupported = true })); if #half > 0 and ts.install(half, { force = true }):wait(ms) == false then error("could not repair: " .. table.concat(half, ", "), 0) end; if ts.update(p):wait(ms) == false then error("a parser did not build", 0) end end)' \
     -c 'lua __maint_try("parser builds", function() local s = tonumber(vim.env.MAINT_TS_TIMEOUT) or 300; local kids = vim.api.nvim_get_proc_children; local function builds() return vim.tbl_filter(function(c) local p = vim.api.nvim_get_proc(c); return type(p) == "table" and vim.tbl_contains({ "curl", "tar", "tree-sitter" }, p.name) end, kids(vim.fn.getpid())) end; local quiet; if vim.wait(s * 1000, function() if #builds() > 0 then quiet = nil; return false end; quiet = quiet or vim.uv.hrtime(); return vim.uv.hrtime() - quiet >= 1e9 end, 200) then return end; local function stop(pid) for _, c in ipairs(kids(pid)) do stop(c) end; vim.uv.kill(pid, "sigterm") end; vim.tbl_map(stop, builds()); error("still building after " .. s .. "s, stopped", 0) end)' \
     -c 'lua __maint_try("MasonUpdate", function() require("mason"); vim.cmd("MasonUpdate") end)' \
     -c 'lua local f = _G.__maint_fail; if f == nil or #f > 0 then io.stderr:write("maint: neovim: " .. (f and table.concat(f, " | ") or "the setup -c never ran") .. "\n"); vim.cmd("cq") end' \
@@ -734,7 +757,7 @@ if have nvim; then
 
   # MasonUpdate above refreshes Mason's catalogue and upgrades nothing. A session of its own,
   # so a slow tool build cannot use up the time the plugins and parsers get.
-  step "neovim: upgrade Mason's tools" _to "$MAINT_MASON_TIMEOUT" nvim --headless -S "$_here/mason-upgrade.lua"
+  [[ "${DOTFILES_OFFLINE:-0}" == 1 ]] || step "neovim: upgrade Mason's tools" _to "$MAINT_MASON_TIMEOUT" nvim --headless -S "$_here/mason-upgrade.lua"
 fi
 
 # ── System packages: refresh the shell-nudge cache (NON-ROOT count) ───────────

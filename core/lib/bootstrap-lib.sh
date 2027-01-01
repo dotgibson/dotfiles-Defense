@@ -590,7 +590,7 @@ blib_migrate_v4() {
 # every OS: the zsh modules, tmux base + reset + popup scripts, starship, nvim (+ the
 # core/vim/vimrc fallback), lazygit, mise, jujutsu, atuin, tealdeer, git config (+ a once-seeded
 # local identity), the cross-OS bin/clip* helpers, the ssh client config, a once-seeded
-# sesh config, and a one-time tpm clone. Keep this in step with the group list at the
+# sesh config, and a one-time tpm clone. Keep this in step with BLIB_MODULES, near the
 # top of this file — that is the canonical enumeration. OS-specific overlays
 # (os/<os>.*, ssh/os.conf) are NOT here — call blib_link_os_layer for those.
 blib_link_core() {
@@ -920,7 +920,7 @@ blib_wire_summary() {
 # No readable core.lock (Core itself, an unsynced checkout): nothing to compare against,
 # so no stamp. Returns 0 either way — a stamp is a record, never a reason to fail a run.
 blib_write_relink_stamp() {
-  local dotfiles="$1" mode="$2" lock line k v sha="" tag="" ver="" libver="" dir stamp tmp body old pend
+  local dotfiles="$1" mode="$2" lock line k v sha="" tag="" ver="" libver="" dir stamp tmp body old pend rc=0
   lock="$dotfiles/core.lock"
   [[ -r "$lock" ]] || return 0
   # Physical path: the zsh reader derives the checkout from a :A-resolved symlink, so a
@@ -933,9 +933,14 @@ blib_write_relink_stamp() {
   # An automatic update that needed this full run left a note asking for it; this was it.
   pend="${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles-maint/bootstrap-pending"
   if [[ "$mode" == full && -s "$pend" ]]; then
-    body="$(grep -vxF "$dotfiles/bootstrap.sh" "$pend")"
-    printf '%s' "${body:+$body
-}" >"$pend"
+    # grep exits 1 when this was the note's only line, the usual case: caught here, or the
+    # caller's `set -e` ends the run before the note is cleared or the stamp written. 2 is a
+    # read error, where the note may name other checkouts and is left alone.
+    body="$(grep -vxF "$dotfiles/bootstrap.sh" "$pend" 2>/dev/null)" || rc=$?
+    if ((rc < 2)); then
+      { printf '%s' "${body:+$body
+}" >"$pend"; } 2>/dev/null || blib_warn "could not update $pend — it will keep asking for this run"
+    fi
   fi
   while IFS= read -r line || [[ -n "$line" ]]; do
     case "$line" in \#* | "") continue ;; esac

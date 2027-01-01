@@ -84,7 +84,10 @@ dotfiles-Defense
 dotfiles-Fedora    # community
 dotfiles-FreeBSD   # community
 dotfiles-Gentoo    # community
+dotfiles-NetBSD    # community
 dotfiles-NixOS     # community
 dotfiles-Offense
+dotfiles-OpenBSD   # community
 dotfiles-openSUSE  # community
+dotfiles-Termux    # community
 dotfiles-Void      # community

@@ -5,7 +5,7 @@ How to stamp `dotfiles-Arch`, `dotfiles-openSUSE`, `dotfiles-Alpine`,
 every time — only three things change per distro: **package manager commands**,
 **package names**, and **distro quirks**. Core never changes (it's vendored).
 Kali (a `dotfiles-Debian` tier since `Offense` shed its OS layer) and macOS appear in the
-reference tables below for convenience, NixOS in the command table, and FreeBSD and Void in both; macOS, NixOS, FreeBSD and Void are
+reference tables below for convenience, NixOS in the command table, and FreeBSD, Void, Termux, OpenBSD and NetBSD in both; those and macOS are
 their own lineages — built directly, **not** stamped from this template (see _Repo status_
 at the bottom).
 
@@ -79,19 +79,19 @@ all, and the nearest question needs root and lists derivations rather than packa
 absences are legal — `scripts/check-capabilities.sh` permits `PKG_COUNT_PENDING` to be
 missing in exactly those two cases — and the generator renders a cell only where the
 validator would accept the absence. Anywhere else a missing verb is still a hard failure,
-which is what keeps this table honest for the ten mutable declarations.
+which is what keeps this table honest for the thirteen mutable declarations.
 
 <!-- core:porting-matrix:gen commands -->
 
-| Action        | macOS (brew)                  | Fedora (dnf)                                                                                           | Arch                                 | openSUSE                                                                                                                       | Alpine                       | Gentoo                          | NixOS                                                                 | FreeBSD (pkg)            | Void (xbps)                  | Kali (apt)                      | Debian/Ubuntu (apt)             |
-| ------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ | ---------------------------- | ------------------------------- | --------------------------------------------------------------------- | ------------------------ | ---------------------------- | ------------------------------- | ------------------------------- |
-| refresh       | `brew update`                 | Workstation: `sudo dnf check-update` · Atomic: `sudo rpm-ostree refresh-md`³⁵                          | `sudo pacman -Sy`²³                  | `sudo zypper refresh`                                                                                                          | `doas apk update`            | `sudo emerge --sync`            | `sudo nix-channel --update`                                           | `sudo pkg update`        | `sudo xbps-install -S`       | `sudo apt-get update`           | `sudo apt-get update`           |
-| upgrade       | `brew upgrade`                | Workstation: `sudo dnf upgrade --refresh` · Atomic: `sudo rpm-ostree upgrade`                          | `sudo pacman -Syu`                   | Leap: `sudo zypper up` · Tumbleweed: `sudo zypper dup` · Transactional: `sudo transactional-update dup`                        | `doas apk upgrade`           | `sudo emerge -auvDN @world`     | `sudo nixos-rebuild switch --upgrade`                                 | `freebsd-pkg upgrade`    | `sudo xbps-install -Su`      | `sudo apt-get full-upgrade`     | `sudo apt-get full-upgrade`     |
-| count-pending | `brew outdated --quiet`³⁶     | Workstation: `dnf -q --refresh check-update` · Atomic: `rpm-ostree status --pending-exit-77` (staged?) | `checkupdates`²³                     | `zypper -q list-updates`                                                                                                       | `apk list -u`                | `gentoo-pkg-pending`³⁷          | —                                                                     | `freebsd-pkg pending`    | `xbps-install -Mnu`          | `apt-get -s upgrade`            | `apt-get -s upgrade`            |
-| install       | `brew install <pkg>`          | Workstation: `sudo dnf install -y <pkg>` · Atomic: `sudo rpm-ostree install --idempotent <pkg>`        | `sudo pacman -S --noconfirm <pkg>`   | Leap: `sudo zypper in <pkg>` · Tumbleweed: `sudo zypper in <pkg>` · Transactional: `sudo transactional-update -n pkg in <pkg>` | `doas apk add <pkg>`         | `sudo emerge <atom>`            | `nix-env -i <pkg>`                                                    | `sudo pkg install <pkg>` | `sudo xbps-install -S <pkg>` | `sudo apt-get install -y <pkg>` | `sudo apt-get install -y <pkg>` |
-| remove        | `brew uninstall <pkg>`        | Workstation: `sudo dnf remove -y <pkg>` · Atomic: `sudo rpm-ostree uninstall <pkg>`                    | `sudo pacman -Rns --noconfirm <pkg>` | Leap: `sudo zypper rm <pkg>` · Tumbleweed: `sudo zypper rm <pkg>` · Transactional: `sudo transactional-update -n pkg rm <pkg>` | `doas apk del <pkg>`         | `sudo emerge --depclean <atom>` | `nix-env -e <pkg>`                                                    | `sudo pkg delete <pkg>`  | `sudo xbps-remove -R <pkg>`  | `sudo apt-get remove -y <pkg>`  | `sudo apt-get remove -y <pkg>`  |
-| search        | `brew search <term>`          | `dnf search <term>`                                                                                    | `pacman -Ss <term>`                  | `zypper se <term>`                                                                                                             | `apk search <term>`          | `emerge -s <term>`              | `nix --extra-experimental-features nix-command search nixpkgs <term>` | `pkg search <term>`      | `xbps-query -Rs <term>`      | `apt-cache search <term>`       | `apt-cache search <term>`       |
-| owns-file     | `brew which-formula <path>`³⁸ | Workstation: `dnf provides <path>` · Atomic: `rpm -qf <path>`                                          | `pacman -Qo <path>`                  | `zypper se --provides <path>`                                                                                                  | `apk info --who-owns <path>` | `equery belongs <path>`         | `nix-locate --top-level <path>`                                       | `pkg which <path>`       | `xbps-query -o <path>`       | `dpkg -S <path>`                | `dpkg -S <path>`                |
+| Action        | macOS (brew)                  | Fedora (dnf)                                                                                           | Arch                                 | openSUSE                                                                                                                       | Alpine                       | Gentoo                          | NixOS                                                                 | FreeBSD (pkg)            | Void (xbps)                  | Android (Termux)          | OpenBSD                 | NetBSD (pkgin)             | Kali (apt)                      | Debian/Ubuntu (apt)             |
+| ------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ | ---------------------------- | ------------------------------- | --------------------------------------------------------------------- | ------------------------ | ---------------------------- | ------------------------- | ----------------------- | -------------------------- | ------------------------------- | ------------------------------- |
+| refresh       | `brew update`                 | Workstation: `sudo dnf check-update` · Atomic: `sudo rpm-ostree refresh-md`³⁵                          | `sudo pacman -Sy`²³                  | `sudo zypper refresh`                                                                                                          | `doas apk update`            | `sudo emerge --sync`            | `sudo nix-channel --update`                                           | `sudo pkg update`        | `sudo xbps-install -S`       | `pkg update`              | `true`                  | `sudo pkgin update`        | `sudo apt-get update`           | `sudo apt-get update`           |
+| upgrade       | `brew upgrade`                | Workstation: `sudo dnf upgrade --refresh` · Atomic: `sudo rpm-ostree upgrade`                          | `sudo pacman -Syu`                   | Leap: `sudo zypper up` · Tumbleweed: `sudo zypper dup` · Transactional: `sudo transactional-update dup`                        | `doas apk upgrade`           | `sudo emerge -auvDN @world`     | `sudo nixos-rebuild switch --upgrade`                                 | `freebsd-pkg upgrade`    | `sudo xbps-install -Su`      | `pkg upgrade`             | `doas pkg_add -u`       | `netbsd-pkg upgrade`       | `sudo apt-get full-upgrade`     | `sudo apt-get full-upgrade`     |
+| count-pending | `brew outdated --quiet`³⁶     | Workstation: `dnf -q --refresh check-update` · Atomic: `rpm-ostree status --pending-exit-77` (staged?) | `checkupdates`²³                     | `zypper -q list-updates`                                                                                                       | `apk list -u`                | `gentoo-pkg-pending`³⁷          | —                                                                     | `freebsd-pkg pending`    | `xbps-install -Mnu`          | `apt-get -s full-upgrade` | `openbsd-pkg pending`   | `netbsd-pkg pending`       | `apt-get -s upgrade`            | `apt-get -s upgrade`            |
+| install       | `brew install <pkg>`          | Workstation: `sudo dnf install -y <pkg>` · Atomic: `sudo rpm-ostree install --idempotent <pkg>`        | `sudo pacman -S --noconfirm <pkg>`   | Leap: `sudo zypper in <pkg>` · Tumbleweed: `sudo zypper in <pkg>` · Transactional: `sudo transactional-update -n pkg in <pkg>` | `doas apk add <pkg>`         | `sudo emerge <atom>`            | `nix-env -i <pkg>`                                                    | `sudo pkg install <pkg>` | `sudo xbps-install -S <pkg>` | `pkg install <pkg>`       | `doas pkg_add <pkg>`    | `sudo pkgin install <pkg>` | `sudo apt-get install -y <pkg>` | `sudo apt-get install -y <pkg>` |
+| remove        | `brew uninstall <pkg>`        | Workstation: `sudo dnf remove -y <pkg>` · Atomic: `sudo rpm-ostree uninstall <pkg>`                    | `sudo pacman -Rns --noconfirm <pkg>` | Leap: `sudo zypper rm <pkg>` · Tumbleweed: `sudo zypper rm <pkg>` · Transactional: `sudo transactional-update -n pkg rm <pkg>` | `doas apk del <pkg>`         | `sudo emerge --depclean <atom>` | `nix-env -e <pkg>`                                                    | `sudo pkg delete <pkg>`  | `sudo xbps-remove -R <pkg>`  | `pkg uninstall <pkg>`     | `doas pkg_delete <pkg>` | `sudo pkgin remove <pkg>`  | `sudo apt-get remove -y <pkg>`  | `sudo apt-get remove -y <pkg>`  |
+| search        | `brew search <term>`          | `dnf search <term>`                                                                                    | `pacman -Ss <term>`                  | `zypper se <term>`                                                                                                             | `apk search <term>`          | `emerge -s <term>`              | `nix --extra-experimental-features nix-command search nixpkgs <term>` | `pkg search <term>`      | `xbps-query -Rs <term>`      | `pkg search <term>`       | `pkg_info -Q <term>`    | `pkgin search <term>`      | `apt-cache search <term>`       | `apt-cache search <term>`       |
+| owns-file     | `brew which-formula <path>`³⁸ | Workstation: `dnf provides <path>` · Atomic: `rpm -qf <path>`                                          | `pacman -Qo <path>`                  | `zypper se --provides <path>`                                                                                                  | `apk info --who-owns <path>` | `equery belongs <path>`         | `nix-locate --top-level <path>`                                       | `pkg which <path>`       | `xbps-query -o <path>`       | `dpkg -S <path>`          | `pkg_info -E <path>`    | `pkg_info -Fe <path>`      | `dpkg -S <path>`                | `dpkg -S <path>`                |
 
 <!-- core:porting-matrix:end commands -->
 
@@ -134,57 +134,57 @@ and a footnote here.** The footnotes below stay hand-written.
 
 <!-- core:porting-matrix:gen packages -->
 
-| Tool             | Arch              | openSUSE          | Alpine                     | Gentoo (atom)                       | Kali (apt)²¹ᵃ              | Debian/Ubuntu | FreeBSD             | Void         |
-| ---------------- | ----------------- | ----------------- | -------------------------- | ----------------------------------- | -------------------------- | ------------- | ------------------- | ------------ |
-| eza³⁹            | `eza`             | `eza`             | `eza`                      | `sys-apps/eza`                      | `eza`                      | `eza`         | `eza`               | `eza`        |
-| bat              | `bat`             | `bat`             | `bat`                      | `sys-apps/bat`                      | `bat`⁴                     | `bat`⁴        | `bat`               | `bat`        |
-| fd               | `fd`              | `fd`              | `fd`                       | `sys-apps/fd`                       | `fd-find`⁴                 | `fd-find`⁴    | `fd-find`           | `fd`         |
-| ripgrep          | `ripgrep`         | `ripgrep`         | `ripgrep`                  | `sys-apps/ripgrep`                  | `ripgrep`                  | `ripgrep`     | `ripgrep`           | `ripgrep`    |
-| zoxide           | `zoxide`          | `zoxide`          | `zoxide`                   | `app-shells/zoxide`                 | `zoxide`                   | `zoxide`      | `zoxide`            | `zoxide`     |
-| fzf              | `fzf`             | `fzf`             | `fzf`                      | `app-shells/fzf`                    | `fzf`                      | `fzf`         | `fzf`               | `fzf`        |
-| git-delta        | `git-delta`       | `git-delta`       | `delta`                    | `dev-util/git-delta`                | asset²⁸                    | `git-delta`   | `git-delta`         | `delta`      |
-| btop             | `btop`            | `btop`            | `btop`                     | `sys-process/btop`                  | `btop`                     | `btop`        | `btop`              | `btop`       |
-| tldr             | `tealdeer`        | `tealdeer`¹       | cargo³                     | `app-misc/tealdeer`¹²               | `tealdeer`                 | `tealdeer`    | `tealdeer`          | `tealdeer`   |
-| neovim³³         | `neovim`          | `neovim` ≥ 0.12.0 | `neovim` ≥ 0.12.0          | `app-editors/neovim` ≥ 0.12.0       | `neovim` ≥ 0.12.0          | asset²⁸       | `neovim`            | `neovim`     |
-| lazygit          | `lazygit`         | `lazygit`         | `lazygit`                  | `dev-vcs/lazygit`¹²                 | `lazygit`                  | asset²⁸       | `lazygit`           | `lazygit`    |
-| zsh              | `zsh`             | `zsh`             | `zsh`²                     | `app-shells/zsh`                    | `zsh`                      | `zsh`         | `zsh`               | `zsh`        |
-| tmux             | `tmux`            | `tmux`            | `tmux`                     | `app-misc/tmux`                     | `tmux`                     | `tmux`        | `tmux`              | `tmux`       |
-| starship         | `starship`        | `starship`¹⁸      | `starship`                 | `app-shells/starship`               | `starship` ≥ 1.28.0        | asset²⁸       | `starship`          | `starship`   |
-| atuin²⁰          | `atuin`           | `atuin`¹⁸         | `atuin`                    | `app-shells/atuin`                  | asset²⁸                    | asset²⁸       | `atuin`             | `atuin`      |
-| mise³⁰           | `mise`            | script³⁰          | script³⁰                   | script³⁰                            | asset²⁸                    | asset²⁸       | —⁴¹                 | `mise`       |
-| direnv³²         | `direnv`          | `direnv`          | `direnv`                   | `app-shells/direnv`¹²               | `direnv`                   | `direnv`      | `direnv`            | `direnv`     |
-| yazi             | `yazi`            | `yazi`¹⁸          | `yazi`                     | `app-misc/yazi`¹²                   | cargo²¹                    | —²⁹           | `yazi`              | `yazi`       |
-| tree-sitter-cli⁵ | `tree-sitter-cli` | `tree-sitter`     | `tree-sitter-cli` ≥ 0.26.1 | `dev-util/tree-sitter-cli` ≥ 0.26.1 | `tree-sitter-cli` ≥ 0.26.1 | asset²⁸       | `tree-sitter-cli`   | asset⁴²      |
-| jq³⁴             | `jq`              | `jq`              | `jq`                       | `app-misc/jq`                       | `jq`                       | `jq`          | `jq`                | `jq`         |
-| yq⁶              | `go-yq`           | `yq`              | `yq-go`                    | `app-misc/yq-go`                    | `yq-go`                    | go³           | `go-yq`             | `yq-go`      |
-| duf              | `duf`             | `duf`             | testing¹⁴                  | `sys-fs/duf`                        | `duf`                      | `duf`         | `duf`               | `duf`        |
-| dust             | `dust`            | `dust`            | `dust`                     | `sys-block/dust`                    | `du-dust`⁴                 | asset²⁸       | `dust`              | `dust`       |
-| procs            | `procs`           | `procs`           | `procs`                    | `sys-process/procs`                 | `procs`                    | asset²⁸       | `procs`             | `procs`      |
-| viddy¹⁶          | asset¹⁶           | `viddy`¹⁸         | `viddy`                    | cargo³                              | cargo²¹                    | —²⁹           | `viddy`             | asset⁴²      |
-| sd²²             | `sd`              | `sd`              | `sd`                       | `sys-apps/sd`¹²                     | `sd`                       | `sd`          | `sd`                | `sd`         |
-| gron             | `gron`            | `gron`            | `gron`                     | go³                                 | `gron`                     | `gron`        | `gron`              | `gron`       |
-| jnv¹⁷            | `jnv`             | cargo             | cargo³                     | cargo                               | cargo                      | —²⁹           | `jnv`               | asset⁴²      |
-| jc⁴⁰             | `jc`              | `jc`⁴⁰            | `jc`                       | `dev-python/jc`⁴⁰                   | `jc`                       | `jc`          | `textproc/py-jc`    | `jc`         |
-| lnav²¹ ²⁴        | `lnav`            | `lnav`            | `lnav`                     | `app-admin/lnav`²⁴                  | `lnav`²⁴                   | `lnav`        | `lnav`              | `lnav`       |
-| glow             | `glow`            | `glow`            | testing¹⁴                  | `app-misc/glow`¹²                   | `glow`¹⁵                   | charm apt     | `glow`              | `glow`       |
-| gum              | `gum`             | `gum`             | `gum`                      | mise³⁰                              | `gum`¹⁵                    | charm apt     | `gum`               | `gum`        |
-| xh               | `xh`              | `xh`              | `xh`                       | `net-misc/xh`¹²                     | `xh`                       | asset²⁸       | `xh`                | `xh`         |
-| doggo            | `doggo`           | `doggo`¹⁸         | `doggo`                    | `net-dns/doggo`                     | go³                        | go³           | `doggo`             | `doggo`      |
-| gping¹⁹          | `gping`           | `gping`¹⁹         | `gping`                    | GURU¹⁹                              | `gping`¹⁹                  | `gping`       | `gping`             | `gping`      |
-| carapace         | asset²⁷           | rpm²⁷             | `carapace`                 | `app-shells/carapace`¹²             | deb²⁷                      | deb²⁷         | `carapace`          | `carapace`   |
-| op (1Password)¹³ | asset¹³           | vendor rpm        | vendor apk                 | GURU¹²                              | vendor apt                 | vendor apt    | `1password-client2` | asset⁴²      |
-| hyperfine²¹      | `hyperfine`       | `hyperfine`       | `hyperfine`                | `app-benchmarks/hyperfine`          | `hyperfine`                | `hyperfine`   | `hyperfine`         | `hyperfine`  |
-| watchexec²¹ ²⁵   | `watchexec`       | `watchexec`       | `watchexec`                | cargo²⁵                             | cargo²⁵                    | —²⁹           | —⁴¹                 | `watchexec`  |
-| shellcheck²¹     | `shellcheck`      | `ShellCheck`      | `shellcheck`               | `dev-util/shellcheck-bin`           | `shellcheck`               | `shellcheck`  | `hs-ShellCheck`     | asset⁴²      |
-| shfmt⁷ ²¹        | `shfmt`           | `shfmt`           | `shfmt`                    | go²¹                                | `shfmt`⁷                   | `shfmt`       | `shfmt`             | `shfmt`      |
-| ouch²¹           | `ouch`            | `ouch`¹⁸          | testing¹⁴                  | GURU¹² ²¹                           | cargo²¹                    | —²⁹           | `ouch`              | `ouch`       |
-| jujutsu (jj)⁸    | `jujutsu`         | `jujutsu`         | `jujutsu`                  | `dev-vcs/jj`²¹                      | cargo²¹                    | —²⁹           | `jujutsu`           | `jujutsu`    |
-| sesh⁹            | go⁹               | go⁹               | go⁹                        | go⁹                                 | go⁹                        | go³           | —⁴¹                 | asset⁴²      |
-| difftastic¹⁰     | `difftastic`      | `difftastic`      | `difftastic`               | `dev-util/difftastic`               | asset²⁸                    | asset²⁸       | `difftastic`        | `difftastic` |
-| git-absorb²¹ ²⁶  | `git-absorb`      | `git-absorb`      | `git-absorb`               | `dev-vcs/git-absorb`                | `git-absorb`               | `git-absorb`  | `git-absorb`        | `git-absorb` |
-| ast-grep¹¹       | `ast-grep`        | `ast-grep`¹⁸      | `ast-grep`                 | cargo²¹                             | cargo²¹                    | —²⁹           | `ast-grep`          | `ast-grep`   |
-| uv³⁰             | `uv`              | `python3-uv`      | `uv`                       | `dev-python/uv`                     | asset²⁸                    | asset²⁸       | `uv`                | `uv`         |
-| w3m              | `w3m`             | `w3m`             | `w3m`                      | `www-client/w3m`                    | `w3m`                      | `w3m`         | `w3m`               | `w3m`        |
+| Tool             | Arch              | openSUSE          | Alpine                     | Gentoo (atom)                       | Kali (apt)²¹ᵃ              | Debian/Ubuntu | FreeBSD             | Void         | Android (Termux) | OpenBSD           | NetBSD            |
+| ---------------- | ----------------- | ----------------- | -------------------------- | ----------------------------------- | -------------------------- | ------------- | ------------------- | ------------ | ---------------- | ----------------- | ----------------- |
+| eza³⁹            | `eza`             | `eza`             | `eza`                      | `sys-apps/eza`                      | `eza`                      | `eza`         | `eza`               | `eza`        | `eza`            | `eza`             | `eza`             |
+| bat              | `bat`             | `bat`             | `bat`                      | `sys-apps/bat`                      | `bat`⁴                     | `bat`⁴        | `bat`               | `bat`        | `bat`            | `bat`             | `bat`             |
+| fd               | `fd`              | `fd`              | `fd`                       | `sys-apps/fd`                       | `fd-find`⁴                 | `fd-find`⁴    | `fd-find`           | `fd`         | `fd`             | `fd`              | `fd-find`         |
+| ripgrep          | `ripgrep`         | `ripgrep`         | `ripgrep`                  | `sys-apps/ripgrep`                  | `ripgrep`                  | `ripgrep`     | `ripgrep`           | `ripgrep`    | `ripgrep`        | `ripgrep`         | `ripgrep`         |
+| zoxide           | `zoxide`          | `zoxide`          | `zoxide`                   | `app-shells/zoxide`                 | `zoxide`                   | `zoxide`      | `zoxide`            | `zoxide`     | `zoxide`         | —⁴⁴               | `zoxide`          |
+| fzf              | `fzf`             | `fzf`             | `fzf`                      | `app-shells/fzf`                    | `fzf`                      | `fzf`         | `fzf`               | `fzf`        | `fzf`            | `fzf`             | `fzf`             |
+| git-delta        | `git-delta`       | `git-delta`       | `delta`                    | `dev-util/git-delta`                | asset²⁸                    | `git-delta`   | `git-delta`         | `delta`      | `git-delta`      | `delta`           | `git-delta`       |
+| btop             | `btop`            | `btop`            | `btop`                     | `sys-process/btop`                  | `btop`                     | `btop`        | `btop`              | `btop`       | —⁴³              | `btop`            | `btop`            |
+| tldr             | `tealdeer`        | `tealdeer`¹       | cargo³                     | `app-misc/tealdeer`¹²               | `tealdeer`                 | `tealdeer`    | `tealdeer`          | `tealdeer`   | `tealdeer`       | —⁴⁴               | `tealdeer`        |
+| neovim³³         | `neovim`          | `neovim` ≥ 0.12.0 | `neovim` ≥ 0.12.0          | `app-editors/neovim` ≥ 0.12.0       | `neovim` ≥ 0.12.0          | asset²⁸       | `neovim`            | `neovim`     | `neovim`         | `neovim`          | `neovim`          |
+| lazygit          | `lazygit`         | `lazygit`         | `lazygit`                  | `dev-vcs/lazygit`¹²                 | `lazygit`                  | asset²⁸       | `lazygit`           | `lazygit`    | `lazygit`        | —⁴⁴               | `lazygit`         |
+| zsh              | `zsh`             | `zsh`             | `zsh`²                     | `app-shells/zsh`                    | `zsh`                      | `zsh`         | `zsh`               | `zsh`        | `zsh`            | `zsh`             | `zsh`             |
+| tmux             | `tmux`            | `tmux`            | `tmux`                     | `app-misc/tmux`                     | `tmux`                     | `tmux`        | `tmux`              | `tmux`       | `tmux`           | base⁴⁴            | `tmux`            |
+| starship         | `starship`        | `starship`¹⁸      | `starship`                 | `app-shells/starship`               | `starship` ≥ 1.28.1        | asset²⁸       | `starship`          | `starship`   | `starship`       | `starship`        | `starship`        |
+| atuin²⁰          | `atuin`           | `atuin`¹⁸         | `atuin`                    | `app-shells/atuin`                  | asset²⁸                    | asset²⁸       | `atuin`             | `atuin`      | `atuin`          | `atuin`           | —⁴⁵               |
+| mise³⁰           | `mise`            | script³⁰          | script³⁰                   | script³⁰                            | asset²⁸                    | asset²⁸       | —⁴¹                 | `mise`       | —⁴³              | —⁴⁴               | —⁴⁵               |
+| direnv³²         | `direnv`          | `direnv`          | `direnv`                   | `app-shells/direnv`¹²               | `direnv`                   | `direnv`      | `direnv`            | `direnv`     | `direnv`         | `direnv`          | `direnv`          |
+| yazi             | `yazi`            | `yazi`¹⁸          | `yazi`                     | `app-misc/yazi`¹²                   | asset²⁹                    | asset²⁹       | `yazi`              | `yazi`       | `yazi`           | —⁴⁴               | `yazi`            |
+| tree-sitter-cli⁵ | `tree-sitter-cli` | `tree-sitter`     | `tree-sitter-cli` ≥ 0.26.1 | `dev-util/tree-sitter-cli` ≥ 0.26.1 | `tree-sitter-cli` ≥ 0.26.1 | asset²⁸       | `tree-sitter-cli`   | asset⁴²      | `tree-sitter`    | `tree-sitter-cli` | `tree-sitter-cli` |
+| jq³⁴             | `jq`              | `jq`              | `jq`                       | `app-misc/jq`                       | `jq`                       | `jq`          | `jq`                | `jq`         | `jq`             | `jq`              | `jq`              |
+| yq⁶              | `go-yq`           | `yq`              | `yq-go`                    | `app-misc/yq-go`                    | `yq-go`                    | go³           | `go-yq`             | `yq-go`      | `yq`             | —⁴⁴               | `yq`              |
+| duf              | `duf`             | `duf`             | testing¹⁴                  | `sys-fs/duf`                        | `duf`                      | `duf`         | `duf`               | `duf`        | `duf`            | `duf`             | —⁴⁵               |
+| dust             | `dust`            | `dust`            | `dust`                     | `sys-block/dust`                    | `du-dust`⁴                 | asset²⁸       | `dust`              | `dust`       | `dust`           | —⁴⁴               | `dust`            |
+| procs            | `procs`           | `procs`           | `procs`                    | `sys-process/procs`                 | `procs`                    | asset²⁸       | `procs`             | `procs`      | `procs`          | —⁴⁴               | —⁴⁵               |
+| viddy¹⁶          | asset¹⁶           | `viddy`¹⁸         | `viddy`                    | cargo³                              | asset²⁹                    | asset²⁹       | `viddy`             | asset⁴²      | `viddy`          | —⁴⁴               | —⁴⁵               |
+| sd²²             | `sd`              | `sd`              | `sd`                       | `sys-apps/sd`¹²                     | `sd`                       | `sd`          | `sd`                | `sd`         | `sd`             | —⁴⁴               | `sd`              |
+| gron             | `gron`            | `gron`            | `gron`                     | go³                                 | `gron`                     | `gron`        | `gron`              | `gron`       | `gron`           | `gron`            | `gron`            |
+| jnv¹⁷            | `jnv`             | cargo             | cargo³                     | cargo                               | asset²⁹                    | asset²⁹       | `jnv`               | asset⁴²      | —⁴³              | —⁴⁴               | `jnv`             |
+| jc⁴⁰             | `jc`              | `jc`⁴⁰            | `jc`                       | `dev-python/jc`⁴⁰                   | `jc`                       | `jc`          | `textproc/py-jc`    | `jc`         | —⁴³              | —⁴⁴               | —⁴⁵               |
+| lnav²¹ ²⁴        | `lnav`            | `lnav`            | `lnav`                     | `app-admin/lnav`²⁴                  | `lnav`²⁴                   | `lnav`        | `lnav`              | `lnav`       | `lnav`           | `lnav`            | `lnav`            |
+| glow             | `glow`            | `glow`            | testing¹⁴                  | `app-misc/glow`¹²                   | `glow`¹⁵                   | charm apt     | `glow`              | `glow`       | `glow`           | —⁴⁴               | `glow`            |
+| gum              | `gum`             | `gum`             | `gum`                      | mise³⁰                              | `gum`¹⁵                    | charm apt     | `gum`               | `gum`        | `gum`            | —⁴⁴               | —⁴⁵               |
+| xh               | `xh`              | `xh`              | `xh`                       | `net-misc/xh`¹²                     | `xh`                       | asset²⁸       | `xh`                | `xh`         | `xh`             | —⁴⁴               | `xh`              |
+| doggo            | `doggo`           | `doggo`¹⁸         | `doggo`                    | `net-dns/doggo`                     | go³                        | go³           | `doggo`             | `doggo`      | `doggo`          | —⁴⁴               | —⁴⁵               |
+| gping¹⁹          | `gping`           | `gping`¹⁹         | `gping`                    | GURU¹⁹                              | `gping`¹⁹                  | `gping`       | `gping`             | `gping`      | `gping`          | —⁴⁴               | `gping`           |
+| carapace         | asset²⁷           | rpm²⁷             | `carapace`                 | `app-shells/carapace`¹²             | deb²⁷                      | deb²⁷         | `carapace`          | `carapace`   | `carapace`       | —⁴⁴               | —⁴⁵               |
+| op (1Password)¹³ | asset¹³           | vendor rpm        | vendor apk                 | GURU¹²                              | vendor apt                 | vendor apt    | `1password-client2` | asset⁴²      | —⁴³              | —⁴⁴               | —⁴⁵               |
+| hyperfine²¹      | `hyperfine`       | `hyperfine`       | `hyperfine`                | `app-benchmarks/hyperfine`          | asset²⁹                    | asset²⁹       | `hyperfine`         | `hyperfine`  | `hyperfine`      | `hyperfine`       | `hyperfine`       |
+| watchexec²¹ ²⁵   | `watchexec`       | `watchexec`       | `watchexec`                | cargo²⁵                             | asset²⁹                    | asset²⁹       | —⁴¹                 | `watchexec`  | `watchexec`      | —⁴⁴               | —⁴⁵               |
+| shellcheck²¹     | `shellcheck`      | `ShellCheck`      | `shellcheck`               | `dev-util/shellcheck-bin`           | `shellcheck`               | `shellcheck`  | `hs-ShellCheck`     | asset⁴²      | `shellcheck`     | `shellcheck`      | `shellcheck`      |
+| shfmt⁷ ²¹        | `shfmt`           | `shfmt`           | `shfmt`                    | go²¹                                | `shfmt`⁷                   | `shfmt`       | `shfmt`             | `shfmt`      | `shfmt`          | `shfmt`           | `shfmt`           |
+| ouch²¹           | `ouch`            | `ouch`¹⁸          | testing¹⁴                  | GURU¹² ²¹                           | asset²⁹                    | asset²⁹       | `ouch`              | `ouch`       | `ouch`           | —⁴⁴               | —⁴⁵               |
+| jujutsu (jj)⁸    | `jujutsu`         | `jujutsu`         | `jujutsu`                  | `dev-vcs/jj`²¹                      | asset²⁹                    | asset²⁹       | `jujutsu`           | `jujutsu`    | `jujutsu`        | `jujutsu`         | `jj`              |
+| sesh⁹            | go⁹               | go⁹               | go⁹                        | go⁹                                 | go⁹                        | go³           | —⁴¹                 | asset⁴²      | —⁴³              | —⁴⁴               | `sesh`            |
+| difftastic¹⁰     | `difftastic`      | `difftastic`      | `difftastic`               | `dev-util/difftastic`               | asset²⁸                    | asset²⁸       | `difftastic`        | `difftastic` | `difftastic`     | `difftastic`      | `difftastic`      |
+| git-absorb²¹ ²⁶  | `git-absorb`      | `git-absorb`      | `git-absorb`               | `dev-vcs/git-absorb`                | `git-absorb`               | `git-absorb`  | `git-absorb`        | `git-absorb` | `git-absorb`     | —⁴⁴               | —⁴⁵               |
+| ast-grep¹¹       | `ast-grep`        | `ast-grep`¹⁸      | `ast-grep`                 | cargo²¹                             | asset²⁹                    | asset²⁹       | `ast-grep`          | `ast-grep`   | —⁴³              | —⁴⁴               | `ast-grep`        |
+| uv³⁰             | `uv`              | `python3-uv`      | `uv`                       | `dev-python/uv`                     | asset²⁸                    | asset²⁸       | `uv`                | `uv`         | `uv`             | `uv`              | `py313-uv`        |
+| w3m              | `w3m`             | `w3m`             | `w3m`                      | `www-client/w3m`                    | `w3m`                      | `w3m`         | `w3m`               | `w3m`        | `w3m`            | `w3m--`           | `w3m`             |
 
 <!-- core:porting-matrix:end packages -->
 
@@ -463,17 +463,16 @@ but still the pre-rewrite **Go 0.4.0** on every branch, v3.21 through edge; upst
 and **openSUSE** Tumbleweed `repo-oss` (Rust 1.3.1 there; Leap 16.x carries the Go 0.4.0 —
 see ¹⁸).
 Where unpackaged, `bootstrap.sh` builds it best-effort via `cargo install --locked viddy`
-(the same cargo path as yazi/dust/tealdeer) — **not on Kali**: `dotfiles-Debian` installs
-Kali's `cargo` but cargo-installs none of yazi/viddy/ast-grep, hence `cargo²¹` in those cells.
-**Arch** is the other exception: it ships no rust toolchain and builds no AUR
-helper, so bootstrap installs the pinned binary from Core's `lib/tool-assets.tsv`. Inert without the binary.
+(the same cargo path as yazi/dust/tealdeer). Two repos install the pinned binary from Core's
+`lib/tool-assets.tsv` instead: **Arch**, which ships no rust toolchain and builds no AUR helper,
+and **`dotfiles-Debian`** on all three of its targets²⁹. Inert without the binary.
 
 ¹⁷ jnv: OPT-IN interactive jq-filter editor + collapsible JSON viewer — the "explore an
 unfamiliar API/JSON response" verb, complementing `jq` (transform), `gron` (grep), and `yq`
 (YAML). Its own command (no alias, like `jq`/`gron`/`ast-grep`), probed into the
 `_CORE_PROBED` ledger by `zsh/00-tools.zsh` and carrying no flag since #694, inert
 without the binary. A **Rust** CLI (embeds `jaq`, so no external
-`jq` needed). **On Linux this is detect-only on every repo but five, so elsewhere `core-doctor` reports it present only once you
+`jq` needed). **On Linux this is detect-only on every repo but the ones named here, so elsewhere `core-doctor` reports it present only once you
 install it yourself. The exceptions, per ²¹: `dotfiles-Arch`'s `install/packages.txt` carries
 it, `dotfiles-Alpine`'s `bootstrap.sh` DOES install it
 (cargo, best-effort — hence `cargo³` in its cell, since `jnv` is unpackaged on all five
@@ -481,7 +480,7 @@ Alpine branches including `testing` on edge, making cargo its only source there)
 `dotfiles-Gentoo` cargo-builds it in the opt-in extras block that `--no-extras` skips, and
 `dotfiles-Fedora`'s `bootstrap.sh` cargo-builds it unconditionally (no Fedora release packages
 it; dotgibson/dotfiles-Fedora#209), and so does `dotfiles-openSUSE`'s
-(dotgibson/dotfiles-openSUSE#229). On macOS the `Brewfile` carries it.** Everywhere else the row above names where that platform
+(dotgibson/dotfiles-openSUSE#229). `dotfiles-Debian` installs the pinned binary²⁹. On macOS the `Brewfile` carries it.** Everywhere else the row above names where that platform
 gets it when you opt in — Nix, or `cargo install --locked jnv` — not
 an automatic install. **Arch's cell used to read `AUR` and
 this footnote used to prescribe `paru -S jnv`; both are now wrong.** jnv entered `extra` as
@@ -522,15 +521,16 @@ reason) — those two are declines, not gaps.
 
 ¹⁹ gping: the `ping` replacement — Core aliases `ping`→`gping` (`HAVE_GPING`-guarded in
 `zsh/20-aliases.zsh`), so a box without the binary just keeps classic `ping`. **Detect-only on
-every Linux repo except `dotfiles-Alpine`, `dotfiles-Gentoo`, `dotfiles-Fedora` and
-`dotfiles-openSUSE`** — Alpine's and openSUSE's `install/packages.txt` carry `gping` outright
-(dotgibson/dotfiles-openSUSE#229 for the latter), Gentoo emerges `net-analyzer/gping` from
+every Linux repo except `dotfiles-Alpine`, `dotfiles-Arch`, `dotfiles-Gentoo`, `dotfiles-Fedora`,
+`dotfiles-openSUSE` and, for Kali only, `dotfiles-Debian`** — Alpine's, Arch's and openSUSE's
+`install/packages.txt` carry `gping` outright (dotgibson/dotfiles-openSUSE#229 for the last),
+`dotfiles-Debian`'s carries it in the `only:kali` tier, Gentoo emerges `net-analyzer/gping` from
 GURU in its `guru_install` pass, and Fedora's `bootstrap.sh` runs `cargo install --locked gping`
 (dotgibson/dotfiles-Fedora#209), because no Fedora release packages it. Gentoo's list names the atom only in a comment because
 overlay-only atoms **must** live there (the main-tree emerge runs before GURU is enabled, so an
 atom in the list proper would be skipped and never retried) — that comment is a pointer to the
 call, **not** a decline, which is what this footnote used to read it as. The macOS `Brewfile`
-carries it too. On the other five repos the alias lights up only once you install it yourself —
+carries it too. Anywhere else the alias lights up only once you install it yourself —
 this row exists so there is a documented path when you do. (`aliases.md` and `PARITY.md` have advertised the alias since
 v3; the matrix row is what was missing.) A **Rust** CLI → `cargo install gping` anywhere
 unpackaged. Packaged: Arch `extra`, Alpine `community` (a native musl build, so the outlier is
@@ -634,7 +634,7 @@ escape hatch does not cover for it. The `Windows` row is neither wired nor pendi
 it is out of scope, vendoring no `core/` at all. **Neither role repo has a row here, both
 by the same design** — `Defense` and `Offense` are distro-agnostic and carry no `os/`
 layer, so their atuin exports come from whichever OS repo is underneath them (see "Repo
-status"). Ten machines + `Offense` + `Defense` = the twelve Core-vendoring repos in
+status"). Thirteen machines + `Offense` + `Defense` = the fifteen Core-vendoring repos in
 `scripts/os-repos.txt`.
 
 That used to read "eight machines + `Defense`", which counted `Offense` as a machine. The
@@ -746,7 +746,7 @@ made while `core-doctor` — probing live, later — reported the tool present. 
 before detection now.
 
 **Coverage here is per tool, never a fleet-wide zero** — the table below is the authority, not
-the prose. **Four** repos' `bootstrap.sh` really do install entries from this family:
+the prose. **Five** repos' `bootstrap.sh` really do install entries from this family:
 `dotfiles-Alpine` (`ouch` and `jnv`¹⁷, via cargo¹⁴), `dotfiles-Gentoo` (`shfmt`
 unconditionally via `go`; `ast-grep`¹¹, `jnv`¹⁷ and `watchexec`²⁵ via cargo, plus
 `dev-vcs/jj`⁸ via emerge and `app-arch/ouch` via GURU's `guru_extras_install` seam, all in an
@@ -754,10 +754,11 @@ opt-in extras block that `--no-extras` skips; and `gping`¹⁹ via GURU), and `d
 (`ast-grep`¹¹, `jj`⁸ as crate `jj-cli`, `jnv`¹⁷, `gping`¹⁹, `watchexec`²⁵ as crate
 `watchexec-cli` and `ouch` via cargo, **unconditionally**, with no `--no-extras`
 equivalent; its `install/packages.txt` carries the rest of the family plus `difftastic`¹⁰ and
-`uv`³⁰, dotgibson/dotfiles-Fedora#209), and `dotfiles-openSUSE` (`jnv`¹⁷ via cargo,
+`uv`³⁰, dotgibson/dotfiles-Fedora#209), `dotfiles-openSUSE` (`jnv`¹⁷ via cargo,
 **unconditionally**; its `install/packages.txt` carries the rest of the family plus `uv`³⁰,
-dotgibson/dotfiles-openSUSE#229). `dotfiles-Arch` installs the whole family too, all of it from
-`install/packages.txt`. For the other four repos "no bootstrap installs it" still holds.
+dotgibson/dotfiles-openSUSE#229), and `dotfiles-Debian` (`hyperfine`, `ouch`, `watchexec`²⁵,
+`jnv`¹⁷, `ast-grep`¹¹ and `jj`⁸ as pinned binaries²⁹, on noble, trixie and Kali alike). `dotfiles-Arch` installs the whole family too, all of it from
+`install/packages.txt`. Where a cell below reads **—**, "no bootstrap installs it" still holds.
 
 **How the Gentoo half of that went unnoticed is the lesson worth keeping:** this table was
 previously verified against each repo's `install/packages.txt` **alone**, and Gentoo is the repo
@@ -773,16 +774,16 @@ on F44, with every cell installed by a real `bootstrap.sh` run; openSUSE column 
 and the packaged name in that tool's row above is what you would install by hand rather than
 what a bootstrap gives you:
 
-| Tool           | macOS `Brewfile` | Alpine             | Gentoo                                    | Fedora                                | openSUSE                 | Arch         | Debian |
-| -------------- | ---------------- | ------------------ | ----------------------------------------- | ------------------------------------- | ------------------------ | ------------ | ------ |
-| `hyperfine`    | ✓                | `hyperfine`        | `app-benchmarks/hyperfine`                | `hyperfine`                           | `hyperfine`              | `hyperfine`  | —      |
-| `shellcheck`   | ✓                | `shellcheck`       | `dev-util/shellcheck-bin`                 | `ShellCheck`                          | `ShellCheck`             | `shellcheck` | —      |
-| `shfmt`        | ✓                | `shfmt`            | bootstrap, go⁷ (unconditional)            | `shfmt`                               | `shfmt`                  | `shfmt`      | —      |
-| `ouch`         | ✓                | bootstrap, cargo¹⁴ | bootstrap, `app-arch/ouch` (extras)       | bootstrap, cargo (no `unrar`/`bzip3`) | `ouch`¹⁸                 | `ouch`       | —      |
-| `lnav`²⁴       | ✓                | `lnav`             | `app-admin/lnav`                          | `lnav`                                | `lnav` (Tumbleweed only) | `lnav`       | —      |
-| `git-absorb`²⁶ | ✓                | `git-absorb`       | `dev-vcs/git-absorb`                      | `git-absorb`                          | `git-absorb`             | `git-absorb` | —      |
-| `gping`¹⁹      | ✓                | `gping`            | bootstrap, `net-analyzer/gping` (GURU¹²)  | bootstrap, cargo                      | `gping`                  | `gping`      | —      |
-| `watchexec`²⁵  | —                | `watchexec`        | bootstrap, cargo `watchexec-cli` (extras) | bootstrap, cargo `watchexec-cli`      | `watchexec`              | `watchexec`  | —      |
+| Tool           | macOS `Brewfile` | Alpine             | Gentoo                                    | Fedora                                | openSUSE                 | Arch         | Debian             |
+| -------------- | ---------------- | ------------------ | ----------------------------------------- | ------------------------------------- | ------------------------ | ------------ | ------------------ |
+| `hyperfine`    | ✓                | `hyperfine`        | `app-benchmarks/hyperfine`                | `hyperfine`                           | `hyperfine`              | `hyperfine`  | bootstrap, asset²⁹ |
+| `shellcheck`   | ✓                | `shellcheck`       | `dev-util/shellcheck-bin`                 | `ShellCheck`                          | `ShellCheck`             | `shellcheck` | —                  |
+| `shfmt`        | ✓                | `shfmt`            | bootstrap, go⁷ (unconditional)            | `shfmt`                               | `shfmt`                  | `shfmt`      | —                  |
+| `ouch`         | ✓                | bootstrap, cargo¹⁴ | bootstrap, `app-arch/ouch` (extras)       | bootstrap, cargo (no `unrar`/`bzip3`) | `ouch`¹⁸                 | `ouch`       | bootstrap, asset²⁹ |
+| `lnav`²⁴       | ✓                | `lnav`             | `app-admin/lnav`                          | `lnav`                                | `lnav` (Tumbleweed only) | `lnav`       | —                  |
+| `git-absorb`²⁶ | ✓                | `git-absorb`       | `dev-vcs/git-absorb`                      | `git-absorb`                          | `git-absorb`             | `git-absorb` | —                  |
+| `gping`¹⁹      | ✓                | `gping`            | bootstrap, `net-analyzer/gping` (GURU¹²)  | bootstrap, cargo                      | `gping`                  | `gping`      | —                  |
+| `watchexec`²⁵  | —                | `watchexec`        | bootstrap, cargo `watchexec-cli` (extras) | bootstrap, cargo `watchexec-cli`      | `watchexec`              | `watchexec`  | bootstrap, asset²⁹ |
 
 - **openSUSE has its own column now.** It used to share the last column with Arch and Debian,
   split only on the `ouch` row, which `dotfiles-openSUSE` added to its `install/packages.txt` in
@@ -823,7 +824,7 @@ what a bootstrap gives you:
   outright, Gentoo installs all eight, four of them from `bootstrap.sh`, and Fedora installs all
   eight, three from `bootstrap.sh`. Keep it a **per-tool**
   statement: the family is defined by "Core probes it, and most repos leave installing it to
-  you", not by a distro, and no longer by "no bootstrap installs it" — four now do.
+  you", not by a distro, and no longer by "no bootstrap installs it" — five now do.
   (Deliberately not a counted list — "all four" went stale the first time this family grew,
   "no Linux repo does" the second, and "`ouch` is the one entry" the third.)
 - The cells that previously showed **³** here — `ouch` on Gentoo **and** Kali, `jujutsu` on
@@ -837,14 +838,8 @@ what a bootstrap gives you:
 - **Kali's lane moved.** This note used to read "Kali installs nothing from this family",
   which was true while `dotfiles-Offense` owned the Kali OS band. It no longer does:
   `dotfiles-Debian` owns that lane through its `only:kali` / `skip:kali` tiers, and installs
-  a substantial subset. `ast-grep` is still absent there, which is the claim that survives.
-  This note used to carve out
-  an exception saying it did — "`bootstrap.sh`, cargo best-effort" — and that is why the
-  `ast-grep` row kept a `³` in its Kali cell after its neighbours lost theirs. There is no such
-  install: `dotfiles-Offense`'s `bootstrap.sh` contains no `ast-grep`, and its only two `cargo`
-  mentions are the comment and `export` that put `~/.cargo/bin` on PATH for tools **an operator
-  added by hand** — which is the ²¹ contract, not a ³ one. The cell is now `cargo²¹`, matching
-  `ouch` and `jujutsu` in the same column.
+  a substantial subset. The names Kali's archive lacks (`ast-grep`, `ouch`, `jujutsu`) arrive
+  as pinned binaries from that repo's `bootstrap.sh`²⁹, so their cells no longer read `cargo²¹`.
 
 This is the same overclaim already corrected once for openSUSE (`ouch`/`ast-grep`): ³ means
 "bootstrap.sh installs it best-effort", so a ³ with no installer behind it reads as "you
@@ -996,18 +991,15 @@ on all five branches — the stables it had never named (the remaining rows stil
   which _is_ emerged from GURU; watchexec is now the one GURU-available tool the Gentoo
   bootstrap deliberately routes around.
 - **Fedora and Debian/Kali do not package it at all** (confirmed: Fedora's package search
-  returns no results across F43/44/45/Rawhide/EPEL). Those two take
-  `cargo install --locked watchexec-cli` — note the crate is **`watchexec-cli`**; plain
-  `watchexec` on crates.io is the library, and installing that gives you no binary. On Fedora
-  `bootstrap.sh` now runs exactly that (dotgibson/dotfiles-Fedora#209); on Debian/Kali it is
-  still yours to run.
+  returns no results across F43/44/45/Rawhide/EPEL). On Fedora `bootstrap.sh` runs
+  `cargo install --locked watchexec-cli` (dotgibson/dotfiles-Fedora#209) — note the crate is
+  **`watchexec-cli`**; plain `watchexec` on crates.io is the library, and installing that gives
+  you no binary. On Debian/Kali `bootstrap.sh` installs the pinned binary²⁹.
 
-Do **not** read **Kali's** `cargo` cell as a `³`: no `bootstrap.sh` installs it there.
-**Gentoo's `cargo` cell is the exception** — its bootstrap does install `watchexec-cli`, in
-the opt-in extras block `--no-extras` skips. Either way `maint/dotfiles-maint.sh` runs
+**Gentoo's `cargo` cell is installed too**: its bootstrap builds `watchexec-cli` in
+the opt-in extras block `--no-extras` skips. On both cargo lanes `maint/dotfiles-maint.sh` runs
 `rustup update` but has no `cargo install-update` step, so a `cargo`-installed `watchexec`
-is never refreshed by the maintenance job — which bites the Gentoo box too, bootstrap or
-not. That is already true of `ouch`/`jj`/`ast-grep`.
+is never refreshed by the maintenance job, bootstrap or not. That is already true of `ouch`/`jj`/`ast-grep`.
 
 **That gap now has a prescribed path: declare the tool as a mise backend and the maintenance
 job already runs the upgrade.** `maint/dotfiles-maint.sh` runs `mise upgrade --yes` and
@@ -1015,13 +1007,13 @@ job already runs the upgrade.** `maint/dotfiles-maint.sh` runs `mise upgrade --y
 — `viddy`, `yazi`, `ouch`, `jj`, `ast-grep`, `jnv`, `watchexec`, `tealdeer`, `dust`, `sesh`,
 `doggo`, `gron`, `shfmt`, `glow`, `yq`, `duf`, plus `carapace`/`starship`/`atuin` ²⁷ — are
 installed once and then never refreshed on up to eight machines. Declaring them under
-`[tools]` with a `cargo:` / `go:` / `ubi:` backend makes the step that **already runs** do the
+`[tools]` with a `cargo:` / `go:` backend, or by mise's own short name, makes the step that **already runs** do the
 work, and `lockfile = true` records the exact resolved versions and checksums — a strictly
 better trust anchor than the unsigned release-URL route ²⁷ warns about. `examples/mise.tools.toml`
 is the worked global-tools example.
 
 Two caveats that decide whether this works rather than merely resolves. **Alpine must take
-`cargo:`, never `ubi:` or `aqua:`** — those prebuilts are glibc-linked, the exact trap
+`cargo:`, never `github:`, `aqua:` or a short name that resolves to one** — those prebuilts are often glibc-linked, the exact trap
 `mise/config.toml` documents for `foundry`. And **`ouch` on Alpine must force a source build
 without default features**, per ¹⁴ — the default set cannot build on musl at all.
 
@@ -1249,20 +1241,19 @@ editor whose `$VIMRUNTIME` points at nothing. Deliberately _not_ the AppImage: U
 24.04 sets `kernel.apparmor_restrict_unprivileged_userns=1`, which blocks the
 unprivileged user namespace an AppImage needs to mount itself.
 
-²⁹ **Not installed on `dotfiles-Debian`.** Unlike a `³`/`cargo³` cell, this is not "you
-install it by hand" — it is a decision. `yazi`, `viddy` and `ast-grep` are cargo-only and
-noble's rustc is **1.75**, too old to build them; shipping a toolchain that fails
-halfway through a long build is worse than not shipping the tool. `jnv`, `ouch`,
-`jujutsu` and `watchexec` are likewise unpackaged there and not worth a hand-maintained
-pin. All are `HAVE_*`-guarded in Core, so the shell degrades cleanly. Want one on a
-particular box? `mise use -g rust`, then `cargo install --locked <tool>` — and as of #425
-the next login picks it up on its own, no symlink into `~/.local/bin` needed.
+²⁹ **Pinned binary from Core's own list**, `lib/tool-assets.tsv`: `yazi`, `viddy`, `ouch`,
+`jnv`, `ast-grep`, `hyperfine`, `watchexec` and `jj`. `dotfiles-Debian`'s `bootstrap.sh` calls
+`blib_install_tool_assets` on noble, trixie and Kali alike, which downloads each release binary,
+checks its SHA-256 and puts it in `~/.local/bin`. A tool already on PATH is left alone, and
+`DOTFILES_TOOL_ASSETS=0` opts out of all eight. It differs from ²⁸ in who holds the pin: Core
+for these, `dotfiles-Debian` for those. They used to be left out on purpose, because noble's
+rustc is **1.75**, too old to **build** most of them; a prebuilt binary has no such limit.
 
 ³⁰ **`mise` and `uv` — the two the doctor probes but this table used to omit.**
 `core-doctor` reports on both (`_CORE_DOCTOR_GROUPS` in `zsh/30-functions.zsh`) and both
 get a `HAVE_*` flag, so a `✗` for either sent the reader to a matrix with no row to find —
 the one promise `zsh/30-functions.zsh`'s "install missing" hint makes. **`mise` is the
-chicken-and-egg row**: footnotes ¹, ⁶, ⁷, ¹⁰, ¹¹ and ²⁹ all prescribe `mise use -g <x>` as
+chicken-and-egg row**: footnotes ⁶, ⁷, ¹⁰ and ¹¹ all prescribe `mise use -g <x>` as
 a fallback, and five `bootstrap.sh`s (Arch, openSUSE, Alpine, Gentoo and Fedora) reach for
 `mise exec go@latest` when no Go toolchain is present, so it is a prerequisite of this table
 rather than an entry in it. Debian's `_dotfiles_go_install` has no mise arm: with no `go` it
@@ -1475,7 +1466,7 @@ prose, and both flattened those five lanes into one number at least once.
 
 openSUSE Leap is Alpine's shape with two lanes instead of four. Leap 16.0 and 16.1 are both
 supported, each frozen at the Backports build it released with (`bp160` 0.11.3, `bp161`
-0.12.4) while Tumbleweed rolls (0.12.5). A check that samples Tumbleweed or 16.1 reports the
+0.12.4) while Tumbleweed rolls. A check that samples Tumbleweed or 16.1 reports the
 openSUSE column healthy, and a 16.0 box gets a `neovim` that installs cleanly and will not
 load Core's config. Neither Debian's nor Gentoo's lever exists there: no newer build in
 16.0's OSS or Backports repos, and no keyword to reach past. An earlier revision of this
@@ -1485,12 +1476,12 @@ which was true of 15.6 and stopped being true the day 16.0 shipped.
 Fedora is the fourth mechanism, and the only one that moves in the fleet's favour on its
 own. It is neither frozen nor keyworded nor branch-spread: Fedora **rebases inside a
 release**, for some packages and not others, at the maintainer's discretion. `neovim`
-crossed 0.11 → 0.12 in F44's `updates`, so a box that installed 0.11 at GA is on 0.12.5
-today without changing release — while F43 stayed on the 0.11 branch and ends its life
+crossed 0.11 → 0.12 in F44's `updates`, so a box that installed 0.11 at GA moved to 0.12
+without changing release — while F43 stayed on the 0.11 branch and ends its life
 there, at 0.11.6. F43 therefore clears the floor only by **upgrading release**, which is
 the mechanic footnote ³⁴ records for jq on this same distro and the exact inverse of
 Alpine's in-place backport — same floor, opposite levers, one distro apart. Two things
-follow. A check run on F44, F45 or rawhide sees 0.12.5 and reports the Fedora column
+follow. A check run on F44, F45 or rawhide sees 0.12 or later and reports the Fedora column
 healthy, exactly as sampling Tumbleweed does for openSUSE. And F43 is a **blocking** lane
 in `dotfiles-Fedora`'s `.github/workflows/packages.yml`, so this is a shortfall on a
 release that repo's own CI treats as supported.
@@ -1589,12 +1580,11 @@ enforces are now enumerated by one mechanism rather than three prose styles.
 <!-- core:porting-matrix:end fleet-versions -->
 
 The two mechanics behind that table are the part worth reading. Alpine backported
-`jq 1.8.2-r0` into `main` on three of its four supported stable branches (3.22–3.24; 3.21
-still carries 1.7.1) rather than leaving them on the version they shipped with — exactly the
+`jq 1.8.2` into `main` on all four branches in the table (3.21–3.24) rather than leaving them on the version they shipped with — exactly the
 behaviour a `# min:` floor is supposed to reward.
 
 Fedora reaches that floor by the opposite mechanic, and it is the one crossing with a date
-on it. F45 branched from Rawhide on 2026-08-11 and goes GA **2026-10-20**. F43/F44 sit at
+on it. F45 branched from Rawhide on 2026-08-11 and went GA on **2026-11-03**. F43/F44 sit at
 1.8.1-3 with nothing in updates-testing, so they never cross at all: on this lane you clear
 the floor by **upgrading release**, where Alpine's stables cleared it **in place**. Same
 floor, opposite mechanics, and neither is visible in `jq --version` — which is why this
@@ -1726,8 +1716,8 @@ Every fleet repo installs it from its own package manager, including `brew "jc"`
 - **openSUSE Leap 16.x has no package** in either `repo/oss` or `Backports:SLE-16.x`; only
   Tumbleweed and the transactional editions ship it (1.26.0, checked 2026-09-29).
   `dotfiles-openSUSE` still lists it, so zypper skips the name on Leap, the `tealdeer` shape
-  from ¹. There is no fallback, because Leap has no `pipx`/`uv` to build one with. Instead,
-  Leap's `TOOLS_OPTIN` names `jc`, so core-doctor shows its absence as expected rather than
+  from ¹. There is no fallback, by choice: Leap does ship `python3-uv`³⁰, which could install
+  it, but `bootstrap.sh` does not. Instead, Leap's `TOOLS_OPTIN` names `jc`, so core-doctor shows its absence as expected rather than
   as a failure (dotgibson/dotfiles-openSUSE#221).
 - **Gentoo has only testing ebuilds** (`dev-python/jc`, `~amd64 ~arm64 ~ppc64`, no stable
   keyword). A stable profile needs the `dev-python/jc ~__ARCH__` line that
@@ -1744,6 +1734,19 @@ ARM. The repo's `TOOLS_OPTIN` names all three, so core-doctor shows them as opti
 0.25.10, below the 0.26.1 floor in ⁵, and its `shellcheck` is not built for ARM. `viddy` and
 `jnv` come from Core's `lib/tool-assets.tsv`, the rest from the repo's own
 `install/tool-assets.tsv`.
+
+⁴³ **Not installed on `dotfiles-Termux`** (checked against Termux's package list, 2027-01-01).
+Termux has no `btop`, `jnv`, `jc`, `ast-grep`, `sesh` or 1Password package, and a download built
+for ordinary Linux does not run on Android. `mise` is packaged, but it downloads such builds, so
+the languages come from `pkg`. The repo's `TOOLS_OPTIN` names them all.
+
+⁴⁴ **On `dotfiles-OpenBSD`** (checked against the 8.0 packages, 2027-01-01) `tmux` is part of the
+base system, and the tools marked `—` have no package. The package called `yq` is the Python one,
+see ⁶. The repo's `TOOLS_OPTIN` names them all.
+
+⁴⁵ **Not installed on `dotfiles-NetBSD`.** pkgsrc has no package for these (checked against the
+11.1 list, 2027-01-01), except `mise`, which is there but not used: the languages come from
+pkgsrc. The repo's `TOOLS_OPTIN` names them all.
 
 ## Clipboard packages to install (backends for Core's `clip`)
 
@@ -1824,7 +1827,7 @@ reaches the same wrong version by a different route) and **tree-sitter-cli** (no
 dozen tools come from pinned upstream assets instead (²⁸). Three more traps:
 **`yq`** in apt is kislyuk's _Python_ tool, and the Go build (`yq-go`) is sid-only, so
 neither name is safe to list; **`cargo`** is 1.75, too old to build yazi/ast-grep/viddy,
-which are simply not installed (²⁹); and **`needrestart`**, preinstalled on Ubuntu
+which arrive as pinned binaries instead (²⁹); and **`needrestart`**, preinstalled on Ubuntu
 Server, interposes on apt with a full-screen prompt that `DEBIAN_FRONTEND` does _not_
 suppress — an unattended bootstrap over SSH hangs forever without `NEEDRESTART_MODE=a`.
 Vendor-signed apt repos (Charm, 1Password) are used where upstream offers them; **PPAs
@@ -1835,7 +1838,8 @@ are not**, because they are keyed to an Ubuntu series and would break the Debian
 ### Repo status
 
 - **Built:** `core`, `Fedora` (template), `MacBook`, `Arch`, `Debian`, `openSUSE`,
-  `Alpine`, `Gentoo`, `NixOS`, `FreeBSD`, `Void`, `Offense`, `Defense`. That is the twelve
+  `Alpine`, `Gentoo`, `NixOS`, `FreeBSD`, `Void`, `Termux`, `OpenBSD`, `NetBSD`, `Offense`,
+  `Defense`. That is the fifteen
   Core-vendoring repos (`scripts/os-repos.txt`) plus `core` itself; `Windows` vendors no `core/` and is
   tracked separately.
 - **Stamp-pending (this doc):** none — all five template stamps are complete.
@@ -1843,13 +1847,13 @@ are not**, because they are keyed to an Ubuntu series and would break the Debian
   two role repos (plus `Windows`, outside this matrix). New tools and features land
   there first, and their Core sync PRs are merged by hand, canary first. **Community-
   maintained:** `Arch`, `Fedora`, `NixOS`, `Alpine`, `Gentoo`, `openSUSE`, `FreeBSD`,
-  `Void` — marked `# community` in `scripts/os-repos.txt`. They still get every Core release, as a sync
+  `Void`, `Termux`, `OpenBSD`, `NetBSD` — marked `# community` in `scripts/os-repos.txt`. They still get every Core release, as a sync
   PR that auto-merges once its checks pass, but a new tool reaching them is best-effort.
   `Fedora` stays the scaffold `scripts/new-os-repo.sh` stamps from; it is no longer the
   first repo a Linux-side change is adopted in — `Debian` is.
 - `Offense` (offensive role layer on `dotfiles-Debian`), `MacBook` (Homebrew), `NixOS`
-  (declarative, no `install/packages.txt`), `FreeBSD` (`pkg`, not a Linux) and `Void`
-  (`xbps`, runit) are their own lineages, built directly rather than stamped from Fedora. `Windows` is tracked separately from this matrix.
+  (declarative, no `install/packages.txt`), `FreeBSD` (`pkg`, not a Linux), `Void`
+  (`xbps`, runit), `Termux` (Android), `OpenBSD` (`pkg_add`) and `NetBSD` (`pkgin`) are their own lineages, built directly rather than stamped from Fedora. `Windows` is tracked separately from this matrix.
 - **Role repos:** `Offense` (offensive) and `Defense` (defensive) both vendor
   Core. `Offense` **used to** carry its own OS-native layer (Debian/apt,
   kali-rolling) and no longer does: it shed `os/`, `install/packages.txt` and

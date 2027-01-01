@@ -2359,11 +2359,22 @@ mkbak() {
   command cp -p -- "$1" "$dst" && _core_ok "backup: ${dst:t}"
 }
 
+# _serve_if_ip <interface> — its IPv4 address without ip(8): macOS has ipconfig, the BSDs only
+# ifconfig. The same answer as if_ip in tmux/scripts/tmux-netinfo.sh.
+_serve_if_ip() {
+  emulate -L zsh
+  if command -v ipconfig >/dev/null 2>&1; then
+    ipconfig getifaddr "$1" 2>/dev/null
+  else
+    ifconfig "$1" 2>/dev/null | awk '$1 == "inet" {sub("/.*", "", $2); print $2; exit}'
+  fi
+}
+
 # _serve_advertise <port> — print the reachable http:// URLs for a 0.0.0.0 serve
 # (tunnel/callback IP first in interface-priority order, then the default-route LAN IP)
 # and return the best QR target in $REPLY. Split out of `serve` so the platform-specific
 # discovery is HERMETICALLY testable (stub ip/ipconfig/route) without the blocking
-# http.server. Linux/WSL uses ip(8); macOS/BSD ship none, so fall back to route(8)+ipconfig
+# http.server. Linux/WSL uses ip(8); macOS/BSD ship none, so fall back to route(8)+ipconfig or ifconfig
 # — the same split tmux/scripts/tmux-netinfo.sh uses; the tunnel list is kept aligned with
 # that script's TUN_IFACES so no interface (tun1/tun2/wg1/…) is silently skipped.
 _serve_advertise() {
@@ -2381,9 +2392,9 @@ _serve_advertise() {
     done
     ip=$(ip route get 1.1.1.1 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i=="src"){print $(i+1);exit}}')
     [[ -n "$ip" ]] && { echo "  → http://${ip}:${port}/   (lan)"; : "${qr_url:=http://${ip}:${port}/}"; }
-  elif command -v ipconfig >/dev/null 2>&1; then # macOS / BSD — no ip(8)
+  elif command -v route >/dev/null 2>&1; then # macOS / BSD — no ip(8)
     for i in "${tun_ifaces[@]}"; do
-      ip=$(ipconfig getifaddr "$i" 2>/dev/null)
+      ip=$(_serve_if_ip "$i")
       [[ -n "$ip" ]] && {
         echo "  → http://${ip}:${port}/   (${i})"
         qr_url="http://${ip}:${port}/"
@@ -2395,7 +2406,7 @@ _serve_advertise() {
     # it as "(lan)". (The Linux branch's unconditional ip=$(…) self-clears.)
     ip=""
     dev=$(route -n get default 2>/dev/null | awk '/interface:/{print $2}')
-    [[ -n "$dev" ]] && ip=$(ipconfig getifaddr "$dev" 2>/dev/null)
+    [[ -n "$dev" ]] && ip=$(_serve_if_ip "$dev")
     [[ -n "$ip" ]] && { echo "  → http://${ip}:${port}/   (lan)"; : "${qr_url:=http://${ip}:${port}/}"; }
   fi
   REPLY="$qr_url"

@@ -466,6 +466,11 @@ _maint_sudo_rule() {
     verb="$(_core_cap $key)"
     [[ -n "$verb" ]] || continue
     argv=(${=verb})
+    if [[ "$argv[1]" == doas ]]; then
+      # The runner calls `doas -n`, which fails nightly without a rule this cannot write.
+      REPLY="this box uses doas, and only a sudo rule can be written for: $verb"
+      return 1
+    fi
     [[ "$argv[1]" == sudo ]] || continue
     shift argv
     [[ $key == PKG_UPGRADE ]] && argv+=(${=un})
@@ -553,6 +558,11 @@ maint-install() {
   if [[ "$1" == --auto || "$1" == --no-auto ]]; then
     auto="$1"
     shift
+  fi
+  # `maint-install 07:00 --auto` would otherwise set the time and quietly drop --auto.
+  if (($# > 1)); then
+    _core_usage "maint-install [--auto|--no-auto] [HH:MM]   (24h, e.g. 13:00)"
+    return 1
   fi
   # Turning it off is not a reason to rewrite the schedule.
   if [[ "$auto" == --no-auto && -z "$1" ]]; then

@@ -51,7 +51,7 @@ lua    = "5.5"        # handy when hacking on the Neovim config
 zig       = "latest" # `zig fmt` (conform: zigfmt) + zls; also a real compiler
 terraform = "latest" # `terraform fmt` (conform: terraform_fmt) + terraform-ls
 foundry   = "latest" # provides forge/cast/anvil/chisel — `forge fmt` (conform: forge_fmt) for Solidity
-# Distro note: mise pulls foundry as a prebuilt (ubi:foundry-rs/foundry) that is glibc-linked, so it
+# Distro note: mise pulls foundry as a prebuilt (aqua:foundry-rs/foundry) that is glibc-linked, so it
 # won't run on Alpine's musl. Omitting it from a local config does NOT drop it — mise MERGES the
 # global + local [tools], so the inherited `foundry` still installs. Exclude it explicitly instead:
 # `disable_tools = ["foundry"]` under [settings] in a machine-local mise config, or export

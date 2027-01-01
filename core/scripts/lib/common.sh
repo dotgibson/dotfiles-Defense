@@ -2372,9 +2372,9 @@ _core_make_gate_hits() { # _core_make_gate_hits <repo-root>
 # WHY IT KEEPS COMING BACK, and what that means for the pattern. There are three genuinely
 # different correct numbers here, and prose rarely says which is meant:
 #
-#   · 12 — repos that vendor `core/` (scripts/os-repos.txt; 10 OS + 2 Role)
-#   · 11 — OS-native repos, INCLUDING dotfiles-Windows, which vendors nothing
-#   · 14 — the whole system (11 OS + 2 Role + dotfiles-core)
+#   · 15 — repos that vendor `core/` (scripts/os-repos.txt; 13 OS + 2 Role)
+#   · 14 — OS-native repos, INCLUDING dotfiles-Windows, which vendors nothing
+#   · 17 — the whole system (14 OS + 2 Role + dotfiles-core)
 #
 # So "eight" was never simply a stale nine: it is someone correctly counting OS repos and
 # attaching it to the FAN-OUT, which is a different set. A gate keyed on the bare number
@@ -2423,20 +2423,21 @@ _core_fanout_count_hits() { # _core_fanout_count_hits <repo-root> <live-count>
       function num(w,   n) {
         n["seven"] = 7; n["eight"] = 8; n["nine"] = 9; n["ten"] = 10; n["eleven"] = 11
         n["twelve"] = 12; n["thirteen"] = 13; n["fourteen"] = 14
+        n["fifteen"] = 15; n["sixteen"] = 16; n["seventeen"] = 17
         if (w ~ /^[0-9]+$/) return w + 0
         return (tolower(w) in n) ? n[tolower(w)] : -1
       }
       # claim_num(s) — the repo count a fan-out claim in <s> applies, or -1 for no claim.
       # The verb must GOVERN the count: a short run of words between them is allowed (the
-      # claims in-tree read "fans out to all twelve Core-vendoring repos", "vendors into
+      # claims in-tree read "fans out to all fifteen Core-vendoring repos", "vendors into
       # nine repos", and the older "nine OS repos" the regex still has to catch),
       # but not a sentence boundary, which would let an unrelated later number match.
       function claim_num(s,   claim, tail) {
         s = tolower(s)
-        if (!match(s, /(fans? out|fan-out|vendors? into|vendors? to|lands? in|ships? into|ships? to)[^.!?]{0,40}[[:space:]]+(seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|[0-9]+)[[:space:]-]+(os[[:space:]-]+|core-vendoring[[:space:]-]+)?repos?/)) return -1
+        if (!match(s, /(fans? out|fan-out|vendors? into|vendors? to|lands? in|ships? into|ships? to)[^.!?]{0,40}[[:space:]]+(seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|[0-9]+)[[:space:]-]+(os[[:space:]-]+|core-vendoring[[:space:]-]+)?repos?/)) return -1
         claim = substr(s, RSTART, RLENGTH)
         # The LAST number before "repos" is the one being applied to it.
-        if (!match(claim, /(seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|[0-9]+)[[:space:]-]+(os[[:space:]-]+|core-vendoring[[:space:]-]+)?repos?$/)) return -1
+        if (!match(claim, /(seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|[0-9]+)[[:space:]-]+(os[[:space:]-]+|core-vendoring[[:space:]-]+)?repos?$/)) return -1
         tail = substr(claim, RSTART, RLENGTH)
         sub(/[[:space:]-]+(os[[:space:]-]+|core-vendoring[[:space:]-]+)?repos?$/, "", tail)
         word = tail
@@ -2465,7 +2466,7 @@ _core_fanout_count_hits() { # _core_fanout_count_hits <repo-root> <live-count>
           got = claim_num(joined " " $0)
         }
         if (got > 0 && got != want) {
-          printf "%s:%d: a fan-out claim says %s repos; scripts/os-repos.txt lists %d — Core vendors into the %d Core-vendoring repos (10 OS + 2 Role; dotfiles-Windows vendors no core/)\n", \
+          printf "%s:%d: a fan-out claim says %s repos; scripts/os-repos.txt lists %d — Core vendors into the %d Core-vendoring repos (13 OS + 2 Role; dotfiles-Windows vendors no core/)\n", \
             f, FNR, word, want, want
         }
         prev = $0

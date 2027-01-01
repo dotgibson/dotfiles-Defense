@@ -5,10 +5,62 @@ wholesale, `scripts/release.sh` runs that generator on every release, and
 `scripts/audit-core.sh` §9e fails when this file is not byte-identical to a fresh
 render. To fix a conflict or a stray edit, re-run the generator — never patch it.
 
-The last 8 released sections of `CHANGELOG.md` (v7.26.1 … v7.21.0), vendored into every OS repo's
+The last 8 released sections of `CHANGELOG.md` (v7.27.0 … v7.22.0), vendored into every OS repo's
 `core/` by `core.vendor` so `core whatsnew` can answer offline. The full changelog is
 repo-meta and stays upstream:
 [dotgibson/dotfiles-core/CHANGELOG.md](https://github.com/dotgibson/dotfiles-core/blob/main/CHANGELOG.md).
+
+## [v7.27.0] - 2027-01-01
+
+### Added
+
+- **Android (Termux), OpenBSD and NetBSD join the fleet** (`scripts/os-repos.txt`).
+  `dotfiles-Termux`, `dotfiles-OpenBSD` and `dotfiles-NetBSD` get every Core release from now on,
+  as community-maintained repos, and have their own columns in `PORTING-MATRIX.md`.
+- **`up`, `clip`, `serve` and the tmux address pill work on OpenBSD and NetBSD.** `up` knows
+  `pkg_add` and `pkgin` (`zsh/60-update.zsh`), copying over SSH uses `openssl` where there is no
+  `base64` (`bin/clip`), and both address lookups read `ifconfig`, with or without the `/24`
+  NetBSD adds to it. `serve` on FreeBSD prints its addresses now too.
+
+### Changed
+
+- **macOS 15 test machines are banned before GitHub retires them** (`scripts/modern-baseline.yml`).
+  GitHub starts winding them down on 2027-08-02 and stops them on 2027-11-29.
+- **The Alpine test runs on Alpine 3.25** (`.github/workflows/ci.yml`). Support for 3.21 ended on
+  2026-11-01.
+- **The editor moves to dotfiles-nvim v1.1.3** (`nvim.lock`, was v1.1.2). The first start on a new
+  machine no longer stops at `-- More --`, and Mason skips the tools that cannot run on Android
+  ([dotfiles-nvim v1.1.3](https://github.com/dotgibson/dotfiles-nvim/releases/tag/v1.1.3)).
+
+### Fixed
+
+- **The daily update no longer fails on a parser Neovim is still building**
+  (`maint/dotfiles-maint.sh`). Some syntax parsers need another one (C++ needs C). On a new
+  machine the second could still be building, and the whole parser update stopped with an error.
+  It is now finished first, like any other half-installed parser.
+- **The scheduled daily run respects `DOTFILES_OFFLINE`** (`maint/dotfiles-maint.sh`). It is set
+  in a zsh startup file, which no scheduler reads, so only `maint-run` ever saw it. The runner
+  now asks the shell, and an offline box also skips the Mason upgrades.
+- **`maint-run --undo` takes back only the last update** (`maint/dotfiles-release.sh`). With two
+  checkouts on a box, it could also revert one that was last updated weeks before.
+- **`maint-install 07:00 --auto` is refused** instead of setting the time and dropping `--auto`,
+  and `--auto` says so where the package manager runs through `doas` (`zsh/55-maint.zsh`).
+- **A Mason tool that times out ends that step** (`maint/mason-upgrade.lua`), so the next tool no
+  longer builds beside it.
+- **`./bootstrap.sh` finishes after an automatic update that asked for it**
+  (`lib/bootstrap-lib.sh`). When the daily update's note named only that one repo, the run
+  stopped at its last step with exit 1 and no message, so the note stayed and every new shell
+  kept asking for the same command.
+- **The example for installing extra tools with mise works again** (`examples/mise.tools.toml`).
+  Five rows used mise's `ubi:` backend, which mise has removed. They use mise's own short names now.
+- **A home-folder install replaces a Starship older than 1.28.1** (`lib/home-tools.tsv`), which
+  fixes GHSA-m9f3-8c77-j6v5. It used to keep 1.28.0.
+- **The weekly atuin check stops re-filing an answer Core already acts on**
+  (`scripts/research/verify-atuin-guard.sh`). Since 18.28.0 atuin keeps history when its daemon
+  is down, and the shell guard already stands down there. The check now speaks up if a newer
+  atuin starts losing history again.
+- **`PORTING-MATRIX.md` says how Debian and Kali really get eight tools**: `yazi`, `viddy`,
+  `ouch`, `jnv`, `ast-grep`, `hyperfine`, `watchexec` and `jj` arrive as pinned binaries.
 
 ## [v7.26.1] - 2026-12-31
 
@@ -287,64 +339,3 @@ repo-meta and stays upstream:
   drawn from the palette, and one whose Xfce panel has no layout of its own gets a single menu
   bar, shown when the pointer touches the top edge. Without the hook the flag is unknown, exactly
   as before, and a headless box is untouched.
-
-## [v7.21.0] - 2026-12-21
-
-### Added
-
-- **Core tools without compiling, on any Linux distro** (`lib/tool-assets.tsv`,
-  `blib_install_tool_assets` in `lib/bootstrap-lib.sh`). yazi, viddy, ouch, jnv, ast-grep,
-  hyperfine, watchexec and jj are probed by Core but not packaged everywhere: Kali has none
-  of them, Fedora and Gentoo only hyperfine. An OS repo can now call
-  `blib_install_tool_assets` after its own package install, and each tool that is still
-  missing is fetched as a pinned release binary, checked against its SHA-256 and copied to
-  `~/.local/bin`. A tool already on PATH is skipped, so the package manager always wins. A
-  checksum mismatch installs nothing. x86_64 and aarch64 are pinned; a glibc-only build is
-  skipped on a musl box. `DOTFILES_TOOL_ASSETS=0` turns it off, and
-  `make update-tool-assets` refreshes the hashes after a version bump.
-- **Ansible in the global mise tools** (`mise/config.toml`). `ansible = "latest"` installs the
-  full community package into its own venv, so `ansible-playbook`, `ansible-galaxy` and
-  `ansible-vault` are on PATH after `mise install`. It uses mise's registry short name on
-  purpose: that entry exposes the ansible-core commands, which an explicit `pipx:ansible`
-  would not. Installs through uv, which every OS layer already ships. A new box gets it from
-  bootstrap. An already-provisioned box keeps its own `~/.config/mise/config.toml` (a copy,
-  never overwritten; bootstrap only reports the drift), so run `mise use -g ansible` there.
-
-### Fixed
-
-- **lazygit no longer edits the vendored `core/` copy on first launch.** lazygit 0.66+
-  migrates the deprecated `gui.branchColors` key and writes `~/.config/lazygit/config.yml`
-  back — a symlink into `core/lazygit/config.yml` — so a box read as **TAMPERED** and its
-  next sync stalled. The branch colours now sit at `gui.theme.branchColorPatterns`, the
-  form lazygit itself writes, so there is nothing left for it to migrate. lazygit older
-  than 0.66 ignores that key and simply shows `main`/`master` uncoloured.
-
-### Changed
-
-- **The atuin daemon guard version-gates itself off on atuin ≥ 18.28.0** (`zsh/00-tools.zsh`,
-  `zsh/30-functions.zsh`, `atuin/config.toml`). The guard works around atuin silently
-  discarding history when the daemon is enabled but unreachable — a premise the
-  atuin-guard-verify dispatch measured GONE at 18.28.0 (dotgibson/dotfiles-core#1326): atuin
-  now writes the row locally and warns on stderr. On an atuin at or above the fix the guard
-  reads the version once (cached), unhooks, and leaves the daemon setting untouched, since its
-  degrade (`ATUIN_DAEMON__ENABLED=false`) would otherwise delete the autostart launcher Alpine
-  and macOS depend on. Below 18.28.0 it behaves exactly as before; the 18.24–18.27 gap is
-  unmeasured, so the gate is conservative and keeps the guard active there. `core-doctor`
-  reports the stood-down state and version. The anchor recording the last version the discard
-  premise HELD at (18.23.0) is unchanged; a new boundary (`_CORE_ATUIN_DISCARD_FIXED_AT`) drives
-  the gate.
-- **Core releases have a weekly ceiling and four out-of-band triggers**
-  (`RELEASE-STRATEGY.md` §2). Routine content batches into at most one release a week,
-  cut after Monday's freshness PR; a security fix, a regression on a real box, a dead
-  fan-out or a sync PR held red by a Core defect ships the same day as a patch. Changes
-  that vendor nothing out never justify a release on their own. A new subsection says how
-  a release reaches the two upkeep tiers: four hand-merged repos behind the canary, six
-  community repos that auto-merge and are not, and `dotfiles-Windows` in neither. The
-  stale "every 1–2 days" measurement is replaced with the pace the tags actually show.
-- **Community-maintained repos take Core releases by auto-merge** (`sync-fanout.yml`,
-  `scripts/os-repos.txt`). A trailing `# community` marker in the fleet list now marks
-  dotfiles-Arch, -Fedora, -NixOS, -Alpine, -Gentoo and -openSUSE. Their sync PR is set to
-  auto-merge (squash) and lands once that repo's required checks pass; MacBook, Debian and
-  the role repos still merge by hand, canary first. Every reader of the list now strips a
-  trailing comment with the whitespace before it, and `freshness.yml`'s clone loop, which
-  only skipped whole-line comments, strips trailing ones too.
