@@ -4,9 +4,9 @@ Where this repo's Sigma rules meet the [htpx](https://github.com/dotgibson/htpx)
 
 A **gap here is not a defect.** htpx spans SaaS and CI/CD platforms this repo has no rules for, by design — this report exists so the shape of that boundary is reviewable instead of assumed. A dead *claim* is a different matter and fails the build in `detections/check-htpx-pairing.sh`.
 
-Corpus: `dotgibson/htpx` at `adc4e040a010` (3.4.0+5 commits (untagged: emulation plans, htpx#155)), pinned in `detections/htpx.pin`.
+Corpus: `dotgibson/htpx` at `97ebaf76ebd8` (3.4.0+9 commits (untagged: autologon/dcsync-rights/osint pairs, Azure log-disable htpx#161)), pinned in `detections/htpx.pin`.
 
-**117 blue entries · 104 claimed here · 30 Sigma techniques no htpx entry covers · 1 declared hole upstream.**
+**120 blue entries · 104 claimed here · 30 Sigma techniques no htpx entry covers · 2 declared holes upstream.**
 
 ## htpx blue entries claimed by detection content here
 
@@ -123,14 +123,17 @@ The other side of the boundary. Each is a detection the corpus documents and thi
 
 | htpx blue entry | ATT&CK | Title |
 | --------------- | ------ | ----- |
+| `autologon-creds-sysmon13` | T1552.002 | Detect autologon credentials in the registry (Sysmon 13 on Winlogon DefaultPassword) |
 | `aws-cloudtrail-disable-audit` | T1685.002 | Detect CloudTrail tampering (StopLogging / DeleteTrail / event-selector change) |
 | `aws-imds-cloudtrail` | T1552.005 | Detect instance-credential exfil (role session used off-instance) |
 | `aws-secrets-cloudtrail` | T1555.006 | Detect Secrets Manager / Parameter Store dumping (CloudTrail GetSecretValue burst) |
 | `aws-ssm-command-cloudtrail` | T1651 | Detect SSM command execution (CloudTrail SendCommand / StartSession) |
 | `azure-automation-activity` | T1648 | Detect Automation runbook abuse (runbook write + job start in Activity Log) |
+| `azure-diagnostic-settings-activity` | T1685.002 | Detect diagnostic-settings tamper (Azure Activity Log, Administrative category) |
 | `azure-managed-identity-activity` | T1552.005 | Detect Managed Identity abuse (ARM actions by an MI off its resource) |
 | `azure-storage-activity` | T1530 | Detect Storage key / SAS exfil (listKeys on the control plane; StorageRead on data) |
 | `azuread-azurehound-signin` | T1069.003, T1087.004, T1526 | Detect AzureHound collection (Graph activity burst; non-interactive SP sign-in) |
+| `dcsync-rights-5136` | T1098 | Detect DCSync rights granted via a DACL write (5136 on the domain head) |
 | `dns-tunnel-sysmon-22` | T1071.004 | Detect DNS tunneling (Sysmon 22 query volume + label length) |
 | `domain-fronting-sni-mismatch` | T1090.004 | Detect domain fronting (CDN edge from a non-browser process; SNI vs Host mismatch) |
 | `gcp-gcs-exfil-audit` | T1530 | Detect GCS bulk exfil (GCP Data Access, storage.objects.get volume) |
@@ -181,3 +184,4 @@ Red entries htpx ships deliberately unpaired. The reason is read from each entry
 | htpx red entry | Reason (`pair_note:`) |
 | -------------- | --------------------- |
 | `gcp-enum-recon` | Read-only recon whose only telemetry is GCP Data Access logs, which are off by default and rarely collected. A blue entry here would document telemetry most estates do not have, so this ships unpaired by decision, not by oversight. |
+| `osint-username-enum` | External OSINT of the target's own public website: the collection happens off the defender's estate and leaves no telemetry they control. The first event the blue side can see is the downstream authentication the list feeds — AS-REP roast, password spray — covered by asrep-roast-4768 and password-spray-4625. Unpaired by decision, not oversight. |

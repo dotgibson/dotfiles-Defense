@@ -4,7 +4,7 @@ One section per **htpx emulation plan** — an ordered chain of red attacks mapp
 
 It invents no new verdict. The status of each step is read from [`PURPLE-LOOP.md`](PURPLE-LOOP.md)'s classification (`purple-loop.sh --list`), which is itself the drift-gated join of the pinned corpus, [`HTPX-COVERAGE.md`](HTPX-COVERAGE.md) and the validation manifests. The plans come from the same pinned corpus. Regenerate with `detections/emulation-plans.sh`; CI drift-gates it with `--check`.
 
-Corpus: `dotgibson/htpx` at `adc4e040a010` (3.4.0+5 commits (untagged: emulation plans, htpx#155)), pinned in `detections/htpx.pin`.
+Corpus: `dotgibson/htpx` at `97ebaf76ebd8` (3.4.0+9 commits (untagged: autologon/dcsync-rights/osint pairs, Azure log-disable htpx#161)), pinned in `detections/htpx.pin`.
 
 **Status** — `closed`: a detection here is proven to fire by a replay fixture. `claimed, unproven`: a detection exists but no fixture fires it yet. `no detection here`: the pair exists upstream but this repo implements no rule (out of scope by design — the cloud/SaaS slice has companion-only analytics and no replay plane). `unpaired upstream`: htpx ships the attack with no detection pair.
 
@@ -12,7 +12,7 @@ Corpus: `dotgibson/htpx` at `adc4e040a010` (3.4.0+5 commits (untagged: emulation
 
 **Actor:** Cloud-identity intrusion operator (composite, Entra/Azure)  ·  **Scope:** `[azure, saas]`
 
-**4 of 8 steps closed end-to-end** · 1 claimed but unproven · 3 blind here (by design).
+**4 of 9 steps closed end-to-end** · 1 claimed but unproven · 4 blind here (by design).
 
 | # | Phase | Attack step | ATT&CK | Paired detection | Status |
 | - | ----- | ----------- | ------ | ---------------- | ------ |
@@ -22,8 +22,9 @@ Corpus: `dotgibson/htpx` at `adc4e040a010` (3.4.0+5 commits (untagged: emulation
 | 4 | Credential Access | `azure-keyvault-secret-dump` | `T1555.006` | `azure-keyvault-audit` | closed |
 | 5 | Privilege Escalation | `entra-directory-role` | `T1098.003` | `entra-role-assign-audit` | closed |
 | 6 | Persistence | `sp-cred-backdoor` | `T1098.001` | `sp-cred-auditlogs` | closed |
-| 7 | Execution | `azure-vm-runcommand` | `T1651` | `azure-runcommand-activity` | closed |
-| 8 | Collection / Exfiltration | `azure-storage-key-exfil` | `T1530` | `azure-storage-activity` | no detection here |
+| 7 | Defense Impairment | `azure-diagnostic-settings-disable` | `T1685.002` | `azure-diagnostic-settings-activity` | no detection here |
+| 8 | Execution | `azure-vm-runcommand` | `T1651` | `azure-runcommand-activity` | closed |
+| 9 | Collection / Exfiltration | `azure-storage-key-exfil` | `T1530` | `azure-storage-activity` | no detection here |
 
 ## Ransomware affiliate — intrusion to encryption
 
