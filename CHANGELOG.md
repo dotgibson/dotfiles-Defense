@@ -1026,6 +1026,24 @@ under `[Unreleased]` from here.
 
 ### Added
 
+- **MSBuild inline-task execution — `detections/sigma/stealth/msbuild_inline_task_execution.yml`
+  (T1127.001), the first of the proxy-execution LOLBins #367 flagged.** MSBuild compiling an
+  inline-task project is a signed, trusted-binary AWL/AppLocker bypass. The rule keys on the
+  *target*, not the binary, the way the existing `lolbin_proxy_execution_suspicious_target`
+  rule does: it fires only when the project/logger input is staged where build inputs do not
+  belong (a URL, a UNC path, or a user-writable drop directory — `\Users\Public\`, `\Temp\`,
+  `\ProgramData\`, `AppData\`, and the matching `%TEMP%`/`%APPDATA%`/… expansions), and
+  `filter_build_tooling` drops MSBuild spawned by Visual Studio / `dotnet`. It **deliberately
+  omits** a bare `\Users\` arm, because a developer's own source tree lives there — the one
+  principled divergence from the reference rule, and the reason the filter alone is not enough.
+  Ships with three captured-shape TP fixtures (user-dir drop, logger-DLL in `\Windows\Temp\`,
+  UNC) and a two-event TN (a VS-spawned temp build the filter silences, and a `.csproj` build
+  under a source tree the missing `\Users\` arm lets pass). **New alerting behaviour** — the
+  target list and `filter_build_tooling` need tuning against a live SIEM before this is trusted
+  to run quiet; two blind spots are documented in the rule (a path-less `MSBuild.exe foo.xml`
+  with the project in CWD, and `@response.rsp` files). Stealth coverage moves 6→7 techniques,
+  7→8 rules. Companions (InstallUtil/regasm/hh.exe) and #367's three scoping asymmetries are
+  left for review, not shipped blind.
 - **Emulation-plan detection packs — `detections/emulation-plans.sh` + generated
   `EMULATION-PLANS.md`.** For each htpx emulation plan (an ordered chain of red attacks mapped
   to a threat actor, new in htpx#155), the per-actor *detection pack*: walk the chain step by

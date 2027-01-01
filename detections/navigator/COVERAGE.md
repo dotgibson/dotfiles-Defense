@@ -2,7 +2,7 @@
 
 Rolls up every Sigma rule in `detections/sigma/` by ATT&CK **tactic**, **technique**, and **logsource**. Regenerate with `detections/navigator/gen-coverage.sh`; CI drift-gates it with `gen-coverage.sh --check`. Prose companion to `coverage-layer.json` (the machine-readable Navigator layer).
 
-**127 rules · 151 detection documents · 91 techniques · 13 tactics · 26 logsources.**
+**128 rules · 152 detection documents · 92 techniques · 13 tactics · 26 logsources.**
 
 ## By ATT&CK tactic
 
@@ -12,7 +12,7 @@ Rolls up every Sigma rule in `detections/sigma/` by ATT&CK **tactic**, **techniq
 | Execution | TA0002 | 9 | 12 |
 | Persistence | TA0003 | 17 | 38 |
 | Privilege Escalation | TA0004 | 10 | 16 |
-| Stealth | TA0005 | 6 | 7 |
+| Stealth | TA0005 | 7 | 8 |
 | Defense Impairment | TA0112 | 9 | 13 |
 | Credential Access | TA0006 | 20 | 25 |
 | Discovery | TA0007 | 14 | 9 |
@@ -62,6 +62,7 @@ Rolls up every Sigma rule in `detections/sigma/` by ATT&CK **tactic**, **techniq
 | T1110.003 | 2 | `asrep_roast_probing_4771`, `password_spray_4625` |
 | T1112 | 1 | `wdigest_uselogoncredential_enabled_sysmon_13` |
 | T1114.003 | 1 | `gws_external_mail_forwarding` |
+| T1127.001 | 1 | `msbuild_inline_task_execution` |
 | T1134.001 | 6 | `potato_seimpersonate_4688`, `potato_seimpersonate_sysmon_1`, `spoolss_pipe_impersonation_sysmon_17`, `srvsvc_epmapper_pipe_impersonation_sysmon_17`, `token_theft_parent_child_mismatch_sysmon_1`, `token_theft_process_target_subject_4688` |
 | T1135 | 3 | `host_enum_srvsvc_wkssvc_5145`, `host_recon_command_burst`, `host_recon_powershell_4104` |
 | T1136.001 | 1 | `rogue_account_creation_4720` |
@@ -145,6 +146,6 @@ Rolls up every Sigma rule in `detections/sigma/` by ATT&CK **tactic**, **techniq
 | `registry` | `harbor` | 3 |
 | `slack` | `slack` | 3 |
 | `snowflake` | `snowflake` | 3 |
-| `stealth` | `windows` | 1 |
+| `stealth` | `windows` | 2 |
 | `terraform` | `terraform` | 3 |
 | `vault` | `vault` | 3 |

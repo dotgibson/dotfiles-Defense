@@ -1,0 +1,114 @@
+title: MSBuild proxy execution - a project/inline task run from an attacker-staged location (T1127.001)
+id: d00e48e8-4ee8-4a8b-bb3b-634ae0fdbc78
+status: experimental
+description: |
+  Detects trusted-developer-utility proxy execution through MSBuild: the signed Microsoft
+  build engine compiling and running an attacker-supplied inline task (C# CodeDOM, or a
+  JScript/VBScript XslTransformation) out of a project file. This is the AppLocker/AMSI
+  bypass Casey Smith's work made standard - `MSBuild.exe payload.xml` builds and executes
+  whatever `<Task>` the XML carries, under a Microsoft-signed binary.
+  Detection posture, and why it mirrors lolbin_proxy_execution_suspicious_target.yml one
+  file over: the binary is NOT the signal. On a developer or CI box MSBuild runs all day.
+  The invariant is WHAT IT IS POINTED AT - a project file staged where build inputs do not
+  belong: a URL, a UNC path, or a user-writable DROP directory (\Temp\, \Users\Public\,
+  \ProgramData\, AppData, the %TEMP%/%PUBLIC%/%APPDATA% env forms). So selection_msbuild is
+  ANDed with staged_target, exactly as the rundll32/regsvr32 arm is ANDed there, and the
+  bare binary is deliberately not an arm.
+  The one place this rule's target list DIVERGES from the lolbin rule's is deliberate and
+  load-bearing: that rule lists a bare `\Users\`, this one does NOT. A developer's own
+  source tree lives under `\Users\<dev>\source\...`, and MSBuild building it is the single
+  most common thing MSBuild does - a bare `\Users\` arm would turn this into a mute button
+  on every dev workstation (the exact failure scheduled_task_suspicious_4698.yml records
+  for dropping \Users\/\Temp\ from its bare OR). `\Users\Public\` stays, because no source
+  tree lives there; `\Temp\`, `\ProgramData\`, AppData and the env forms stay because a
+  build input does not belong in any of them, and the residual dev-tooling noise those
+  carry (VS and dotnet stage intermediate inputs under %LOCALAPPDATA%\Temp) is quieted by
+  PARENT in filter_build_tooling, by full path, not by weakening the arm.
+  filter_build_tooling matches the parent's FULL PATH, never a basename or an |endswith:
+  an endswith on the name would let anything renamed devenv.exe in a user-writable
+  directory silence the rule, the bypass lolbin_proxy_parent_userdir.jsonl pins open one
+  file over. Prefer parents under Program Files or Windows.
+  Channel: generic `category: process_creation` so it matches both Security-4688 and
+  Sysmon-1 - it names only Image, CommandLine and ParentImage, which both channels carry
+  (under the windows-audit pipeline Image maps to NewProcessName and ParentImage to
+  ParentProcessName). 4688 needs "Include command line in process creation events" on top
+  of Audit Process Creation, or the CommandLine arm never sees its target.
+  KNOWN BLIND SPOTS, stated rather than implied, the same two classes the lolbin rule
+  documents for relative DLL names:
+    - a PATH-LESS invocation - `MSBuild.exe payload.xml` with the project in the current
+      directory - carries no path, URL or env form on the command line and will NOT match.
+      This is the bare LOLBAS AWL-bypass form; catching it needs a workstation-baseline
+      "MSBuild should not run here at all" rule, which is an estate policy decision, not a
+      target-gated one.
+    - a response file - `MSBuild.exe @args.rsp` - moves every option, including the project
+      path, off the command line into the .rsp (LOLBAS lists this explicitly as "bypass
+      command-line based detections"). The process_creation channel cannot see inside it.
+  Scope: one rule per gating shape, as in the lolbin rule. InstallUtil/Regasm/Regsvcs
+  (T1218.004/.009) and hh.exe (T1218.001) are the natural companions on this same idiom and
+  are deliberately NOT folded in here - each has its own legitimate-use profile and wants
+  its own target gating and fixtures. Written for the gap dotgibson/dotfiles-Defense#367
+  ranked first; gating pattern from dotgibson/dotfiles-Defense#351 by way of #352.
+  Validate (purple): on a lab host, from dotfiles-Offense, drop a MSBuildShell-style inline
+  task to C:\Users\Public\x.xml and run `MSBuild.exe C:\Users\Public\x.xml`, and separately
+  `MSBuild.exe /logger:TargetLogger,C:\Windows\Temp\t.dll;x dummy.proj`. The htpx corpus has
+  no paired entry for this one.
+  Requires the Process Creation audit subcategory (4688, with command line) or Sysmon
+  EventID 1.
+references:
+  - https://attack.mitre.org/techniques/T1127/001/
+  - https://lolbas-project.github.io/lolbas/Binaries/Msbuild/
+  - https://github.com/redcanaryco/atomic-red-team/blob/master/atomics/T1127.001/T1127.001.md
+author: dotfiles-Defense
+date: 2027-01-01
+modified: 2027-01-01
+tags:
+  - attack.stealth
+  - attack.t1127.001
+logsource:
+  category: process_creation
+  product: windows
+detection:
+  selection_msbuild:
+    # The bare binary is not the signal - see the description. ANDed with staged_target.
+    Image|endswith: '\MSBuild.exe'
+  staged_target:
+    # ANDed with selection_msbuild: a project/inline-task file pointed at from where build
+    # inputs do not belong - a URL, a UNC path, or a user-writable drop directory. A bare
+    # `\Users\` is deliberately ABSENT (a dev source tree lives there); `\Users\Public\`
+    # stays because no source tree does. A UNC prefix is '\\\\': backslash is Sigma's
+    # escape character, so '\\' is ONE literal backslash and would match every Windows path.
+    CommandLine|contains:
+      - 'http://'
+      - 'https://'
+      - '\\\\'
+      - '\Users\Public\'
+      - '\Temp\'
+      - '\ProgramData\'
+      - 'AppData\'
+      - '%TEMP%'
+      - '%TMP%'
+      - '%APPDATA%'
+      - '%LOCALAPPDATA%'
+      - '%PUBLIC%'
+  filter_build_tooling:
+    # DEPLOY-REQUIRED: replace with the FULL PATHS of the legitimate build drivers in YOUR
+    # estate that spawn MSBuild against inputs under a user-writable directory - Visual
+    # Studio (devenv.exe), the .NET SDK (dotnet.exe), and your CI agent's worker, as exact
+    # parent images. Never a basename or an |endswith: a renamed launcher in a user-writable
+    # directory would match it and silence the rule (the shape lolbin_proxy_parent_userdir
+    # .jsonl pins as a true positive one file over). Prefer parents under Program Files /
+    # Windows. Until filled this excludes only the examples. Run
+    # detections/sigma/deploy-required.sh to find this.
+    ParentImage:
+      - 'C:\Program Files\Microsoft Visual Studio\2022\Community\Common7\IDE\devenv.exe' # example - replace with your estate's build drivers' full paths
+      - 'C:\Program Files\dotnet\dotnet.exe' # example - replace/extend
+  condition: selection_msbuild and staged_target and not filter_build_tooling
+falsepositives:
+  - Visual Studio or the .NET SDK building a project whose inputs it stages under
+    %LOCALAPPDATA%\Temp or AppData. Name the build driver's full path in
+    filter_build_tooling (devenv.exe, dotnet.exe).
+  - A CI agent building from a workspace it checked out under a user-writable path. Name the
+    agent worker's full parent path in filter_build_tooling.
+  - A developer running MSBuild by hand against a project under ProgramData or a UNC share.
+    Rare; triage the project path and the parent shell.
+level: high

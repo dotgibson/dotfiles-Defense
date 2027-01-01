@@ -225,6 +225,12 @@
       "comment": "1 rule(s): gws_external_mail_forwarding"
     },
     {
+      "techniqueID": "T1127.001",
+      "score": 1,
+      "enabled": true,
+      "comment": "1 rule(s): msbuild_inline_task_execution"
+    },
+    {
       "techniqueID": "T1134.001",
       "score": 6,
       "enabled": true,

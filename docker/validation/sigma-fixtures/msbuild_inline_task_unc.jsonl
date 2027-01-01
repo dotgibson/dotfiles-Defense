@@ -1,0 +1,1 @@
+{"Event": {"System": {"EventID": 1, "Channel": "Microsoft-Windows-Sysmon/Operational", "Computer": "WKS07"}, "EventData": {"Image": "C:\\Windows\\Microsoft.NET\\Framework\\v4.0.30319\\MSBuild.exe", "CommandLine": "MSBuild.exe \\\\10.10.14.7\\share\\build.xml", "ParentImage": "C:\\Windows\\System32\\cmd.exe", "User": "CORP\\victim"}}}
