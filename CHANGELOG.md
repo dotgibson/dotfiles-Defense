@@ -895,6 +895,19 @@ under `[Unreleased]` from here.
 
 ### Changed
 
+- **`htpx.pin` → `97ebaf76ebd8` (3.4.0+9, untagged — htpx#157/#161).** Catches the pin up with
+  upstream `main` (drift issue #384), picking up four attacks added since `adc4e040`: the
+  autologon-creds pair (`autologon-creds-registry` ↔ `autologon-creds-sysmon13`), the
+  DCSync-rights pair (`dcsync-rights-writedacl` ↔ `dcsync-rights-5136`), the `osint-username-enum`
+  red entry, and htpx#161's `azure-diagnostic-settings-disable` ↔ `azure-diagnostic-settings-activity`
+  pair. `HTPX-COVERAGE.md`, `PURPLE-LOOP.md` and `EMULATION-PLANS.md` regenerate off the new pin
+  (118→122 attacks). All four land as honest non-closed states — three as *no detection here (by
+  design)* (companion-only analytics with no replay plane in `docker/validation/`) and
+  `osint-username-enum` as *unpaired upstream* (off-estate OSINT with no defender telemetry;
+  1→2 unpaired). No Sigma rule is fabricated for any of them; the closed count is unchanged at 97.
+  This pin deliberately does not track Offense's `companion.lock` or htpx's release tags — the bump
+  is a reviewed decision, which is the whole point of the coverage diff. Closes #384.
+
 - **`htpx.pin` → `1df2f577c459` (3.4.0+4, untagged — the cloud attack track, htpx#154).**
   Picks up htpx's 8 new AWS + Azure/Entra red↔blue pairs (SSM exec, Secrets Manager dump,
   CloudTrail tampering, IMDS creds; AzureHound, managed-identity token, storage exfil,

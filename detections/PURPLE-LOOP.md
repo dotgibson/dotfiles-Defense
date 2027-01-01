@@ -4,9 +4,9 @@ One row per **htpx attack**, traced the whole way round the purple loop: the att
 
 This is the join of three things already true in the tree, not a fourth source: the red→blue pairing from the pinned corpus, the blue→rule claim from [`HTPX-COVERAGE.md`](HTPX-COVERAGE.md), and the rule→proof manifests under [`docker/validation/`](../docker/validation/). A **closed** loop is the whole chain: an attack whose paired detection is implemented here **and** proven to fire by a committed fixture. *Claimed but unproven* and *no detection here* are honest states, not defects — see the notes under each.
 
-Corpus: `dotgibson/htpx` at `adc4e040a010` (3.4.0+5 commits (untagged: emulation plans, htpx#155)), pinned in `detections/htpx.pin`.
+Corpus: `dotgibson/htpx` at `97ebaf76ebd8` (3.4.0+9 commits (untagged: autologon/dcsync-rights/osint pairs, Azure log-disable htpx#161)), pinned in `detections/htpx.pin`.
 
-**118 htpx attacks · 97 closed end-to-end · 7 claimed but unproven · 13 with no detection here (by design) · 1 declared unpaired upstream.** Of the 104 attacks that have a detection in this repo, **93% are proven to fire** by a replay fixture.
+**122 htpx attacks · 97 closed end-to-end · 7 claimed but unproven · 16 with no detection here (by design) · 2 declared unpaired upstream.** Of the 104 attacks that have a detection in this repo, **93% are proven to fire** by a replay fixture.
 
 ## Closed loops
 
@@ -133,14 +133,17 @@ The attack pairs with a blue detection in the corpus, but this repo implements n
 | htpx attack | ATT&CK | Paired detection |
 | ----------- | ------ | ---------------- |
 | `adaptix-http-beacon` | `T1071.001` | `http-c2-default-profile` |
+| `autologon-creds-registry` | `T1552.002` | `autologon-creds-sysmon13` |
 | `aws-cloudtrail-disable` | `T1685.002` | `aws-cloudtrail-disable-audit` |
 | `aws-imds-creds` | `T1552.005` | `aws-imds-cloudtrail` |
 | `aws-secrets-manager-dump` | `T1555.006` | `aws-secrets-cloudtrail` |
 | `aws-ssm-command-exec` | `T1651` | `aws-ssm-command-cloudtrail` |
 | `azure-automation-runbook` | `T1648` | `azure-automation-activity` |
+| `azure-diagnostic-settings-disable` | `T1685.002` | `azure-diagnostic-settings-activity` |
 | `azure-managed-identity-token` | `T1552.005` | `azure-managed-identity-activity` |
 | `azure-storage-key-exfil` | `T1530` | `azure-storage-activity` |
 | `azuread-azurehound` | `T1069.003`, `T1087.004`, `T1526` | `azuread-azurehound-signin` |
+| `dcsync-rights-writedacl` | `T1098` | `dcsync-rights-5136` |
 | `dns-tunnel-c2` | `T1071.004` | `dns-tunnel-sysmon-22` |
 | `domain-fronting-cdn` | `T1090.004` | `domain-fronting-sni-mismatch` |
 | `gcp-gcs-mass-exfil` | `T1530` | `gcp-gcs-exfil-audit` |
@@ -153,3 +156,4 @@ Attacks htpx ships deliberately unpaired; the reason is read from each entry's `
 | htpx attack | ATT&CK | Reason (`pair_note:`) |
 | ----------- | ------ | --------------------- |
 | `gcp-enum-recon` | `T1069.003`, `T1526`, `T1580` | Read-only recon whose only telemetry is GCP Data Access logs, which are off by default and rarely collected. A blue entry here would document telemetry most estates do not have, so this ships unpaired by decision, not by oversight. |
+| `osint-username-enum` | `T1589.003` | External OSINT of the target's own public website: the collection happens off the defender's estate and leaves no telemetry they control. The first event the blue side can see is the downstream authentication the list feeds — AS-REP roast, password spray — covered by asrep-roast-4768 and password-spray-4625. Unpaired by decision, not oversight. |

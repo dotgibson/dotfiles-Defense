@@ -73,7 +73,7 @@ is "every step id is in purple-loop --list" "0" "$orphans"
 
 group "the two shipped plans are present with their full chains"
 is "ransomware-affiliate has 13 steps" "13" "$(steps_of ransomware-affiliate | grep -c .)"
-is "entra-azure-intrusion has 8 steps" "8" "$(steps_of entra-azure-intrusion | grep -c .)"
+is "entra-azure-intrusion has 9 steps" "9" "$(steps_of entra-azure-intrusion | grep -c .)"
 
 group "anchor verdicts match the purple loop (closed vs blind-by-design)"
 # dcsync is a proven on-prem detection; the AzureHound tenant sweep is cloud, no replay plane.

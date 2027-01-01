@@ -64,6 +64,6 @@
 # is exactly what the pin exists to prevent. dotgibson/dotfiles-Offense#251.
 repo	dotgibson/htpx
 branch	main
-sha	adc4e040a0108224eb8f73b7cc3e8444e0a89206
-version	3.4.0+5
-tag	3.4.0+5 commits (untagged: emulation plans, htpx#155)
+sha	97ebaf76ebd8366bcb37eee7cc9489756563dce7
+version	3.4.0+9
+tag	3.4.0+9 commits (untagged: autologon/dcsync-rights/osint pairs, Azure log-disable htpx#161)
