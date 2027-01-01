@@ -1026,6 +1026,26 @@ under `[Unreleased]` from here.
 
 ### Added
 
+- **MSBuild inline-task execution — `detections/sigma/stealth/msbuild_inline_task_execution.yml`
+  (T1127.001), the first of the proxy-execution LOLBins #367 flagged.** MSBuild compiling an
+  inline-task project is a signed, trusted-binary AWL/AppLocker bypass. The rule keys on the
+  *target*, not the binary, the way the existing `lolbin_proxy_execution_suspicious_target`
+  rule does, through two ORed arms: the project file read from where a project never lives
+  (a URL, a UNC path, `\Users\Public\`, `%PUBLIC%`, `\ProgramData\`), or a custom `/logger:`
+  DLL loaded from a temp/AppData/user-writable dir. `filter_build_tooling` drops MSBuild
+  spawned by Visual Studio / `dotnet` (by full parent path, suppressing both arms). It
+  **deliberately omits** a bare `\Users\` arm (a developer's source tree lives there), and —
+  after the #393 review — keeps `\Temp\`/`AppData`/`%TEMP%` out of the *project* arm too,
+  because those double as build-output dirs and a `/flp:LogFile=%TEMP%\…` path is not code
+  execution; the `logger:` arm is where a temp path proves a loaded assembly.
+  Ships three captured-shape TP fixtures (Public-dir drop, `/logger:` DLL in `\Windows\Temp\`,
+  UNC) and a three-event TN (a UNC build the filter silences; a source-tree `.csproj` the
+  omitted `\Users\` arm lets pass; and the output-only `/flp:LogFile=C:\Temp\…` case no arm
+  matches). **New alerting behaviour** — `filter_build_tooling` needs a live-SIEM parent list
+  before this runs quiet; three blind spots are documented in the rule (a path-less
+  `MSBuild.exe foo.xml` in CWD, `@response.rsp` files, and a bare project run straight from
+  `%TEMP%`). Stealth coverage moves 6→7 techniques, 7→8 rules. Companions
+  (InstallUtil/regasm/hh.exe) and #367's three scoping asymmetries are left for review.
 - **Emulation-plan detection packs — `detections/emulation-plans.sh` + generated
   `EMULATION-PLANS.md`.** For each htpx emulation plan (an ordered chain of red attacks mapped
   to a threat actor, new in htpx#155), the per-actor *detection pack*: walk the chain step by
