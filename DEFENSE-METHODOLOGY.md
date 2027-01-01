@@ -105,9 +105,9 @@ the other channel, and `srvsvc_epmapper_pipe_impersonation_sysmon_17` (#248) on 
 mechanism as the first, for the two endpoints it cannot see. The seventh is T1127.001,
 MSBuild, and it arrived the way #352's three did — by target, not by binary:
 `detections/sigma/stealth/msbuild_inline_task_execution.yml` (#367) fires when MSBuild is
-pointed at an inline-task project whose input is staged where build inputs do not belong (a
-URL, a UNC path, a user-writable drop directory), reusing the same `selection and
-staged_target and not filter` idiom as the lolbin rule, and deliberately omitting a bare
+pointed at an inline-task project staged where a project never lives (a URL, a UNC path,
+`\Users\Public\` or `\ProgramData\`) or loading a custom `/logger:` assembly from a temp
+dir, keyed on the target the same way the lolbin rule is, and deliberately omitting a bare
 `\Users\` arm because a developer's own source tree lives there. The rest of TA0005 is
 masquerading, obfuscation, process injection and the other proxy-execution binaries
 (msiexec, CMSTP, InstallUtil/Regasm, hh.exe — each needs its own target gating) — a body of

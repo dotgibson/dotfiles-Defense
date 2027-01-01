@@ -370,7 +370,7 @@ query_type:CREATE_USER OR (query_type:GRANT AND (query_text:(*ACCOUNTADMIN* OR *
 (((Image:(*\\rundll32.exe OR *\\regsvr32.exe)) AND (CommandLine:(*http\:\/\/* OR *https\:\/\/* OR *\\\\* OR *javascript\:* OR *vbscript\:* OR *\/i\:* OR *\\Users\\* OR *\\Temp\\* OR *\\ProgramData\\* OR *%APPDATA%* OR *%TEMP%* OR *%PUBLIC%*))) OR Image:*\\mshta.exe) AND (NOT ParentImage:"C\:\\Program Files\\Acme\\vendor\-installer.exe")
 
 // stealth/msbuild_inline_task_execution.yml — MSBuild proxy execution - a project/inline task run from an attacker-staged location (T1127.001)
-Image:*\\MSBuild.exe AND (CommandLine:(*http\:\/\/* OR *https\:\/\/* OR *\\\\* OR *\\Users\\Public\\* OR *\\Temp\\* OR *\\ProgramData\\* OR *AppData\\* OR *%TEMP%* OR *%TMP%* OR *%APPDATA%* OR *%LOCALAPPDATA%* OR *%PUBLIC%*)) AND (NOT (ParentImage:("C\:\\Program Files\\Microsoft Visual Studio\\2022\\Community\\Common7\\IDE\\devenv.exe" OR "C\:\\Program Files\\dotnet\\dotnet.exe")))
+Image:*\\MSBuild.exe AND ((CommandLine:(*http\:\/\/* OR *https\:\/\/* OR *\\\\* OR *\\Users\\Public\\* OR *%PUBLIC%* OR *\\ProgramData\\*)) OR (CommandLine:*logger\:* AND (CommandLine:(*\\Temp\\* OR *%TEMP%* OR *%TMP%* OR *AppData\\* OR *%APPDATA%* OR *%LOCALAPPDATA%* OR *\\Users\\Public\\* OR *%PUBLIC%* OR *\\ProgramData\\* OR *\\\\*)))) AND (NOT (ParentImage:("C\:\\Program Files\\Microsoft Visual Studio\\2022\\Community\\Common7\\IDE\\devenv.exe" OR "C\:\\Program Files\\dotnet\\dotnet.exe")))
 
 // terraform/tfc_rogue_agent_pool.yml — Terraform Cloud agent pool created (rogue run executor)
 resource.type:agent_pool AND resource.action:create

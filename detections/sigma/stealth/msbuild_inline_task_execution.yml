@@ -9,21 +9,28 @@ description: |
   whatever `<Task>` the XML carries, under a Microsoft-signed binary.
   Detection posture, and why it mirrors lolbin_proxy_execution_suspicious_target.yml one
   file over: the binary is NOT the signal. On a developer or CI box MSBuild runs all day.
-  The invariant is WHAT IT IS POINTED AT - a project file staged where build inputs do not
-  belong: a URL, a UNC path, or a user-writable DROP directory (\Temp\, \Users\Public\,
-  \ProgramData\, AppData, the %TEMP%/%PUBLIC%/%APPDATA% env forms). So selection_msbuild is
-  ANDed with staged_target, exactly as the rundll32/regsvr32 arm is ANDed there, and the
-  bare binary is deliberately not an arm.
+  The invariant is WHAT IT IS POINTED AT, keyed through two arms ORed together, so the
+  bare binary is deliberately not an arm:
+    project_staged - the project/inline-task file read from where a project never lives: a
+      URL, a UNC path, or a world-writable drop dir (\Users\Public\, %PUBLIC%, \ProgramData\);
+    logger_flag + logger_path - a CUSTOM logger (/logger:Class,path.dll loads a .NET
+      assembly = code execution) whose DLL sits in a user-writable or temp dir.
   The one place this rule's target list DIVERGES from the lolbin rule's is deliberate and
   load-bearing: that rule lists a bare `\Users\`, this one does NOT. A developer's own
   source tree lives under `\Users\<dev>\source\...`, and MSBuild building it is the single
   most common thing MSBuild does - a bare `\Users\` arm would turn this into a mute button
   on every dev workstation (the exact failure scheduled_task_suspicious_4698.yml records
   for dropping \Users\/\Temp\ from its bare OR). `\Users\Public\` stays, because no source
-  tree lives there; `\Temp\`, `\ProgramData\`, AppData and the env forms stay because a
-  build input does not belong in any of them, and the residual dev-tooling noise those
-  carry (VS and dotnet stage intermediate inputs under %LOCALAPPDATA%\Temp) is quieted by
-  PARENT in filter_build_tooling, by full path, not by weakening the arm.
+  tree lives there.
+  A SECOND deliberate narrowing (dotgibson/dotfiles-Defense#393 review): \Temp\, AppData and
+  the %TEMP%/%LOCALAPPDATA% env forms are NOT in project_staged, because those double as
+  build OUTPUT dirs - `MSBuild.exe App.csproj /flp:LogFile=%TEMP%\build.log` writes its log
+  there, and `contains` cannot tell an output path from an input one. Matching them in the
+  project arm fired `high` on every build that logs to Temp. They live in logger_path
+  instead, where the `logger:` token proves the temp path is a loaded assembly, not a log
+  sink. The cost is a documented blind spot: a bare inline-task project run straight from
+  %TEMP% (`MSBuild.exe %TEMP%\evil.xml`, no logger) is not caught by either arm - the same
+  class of path-less / CWD gap noted below, and not closable with `contains` alone.
   filter_build_tooling matches the parent's FULL PATH, never a basename or an |endswith:
   an endswith on the name would let anything renamed devenv.exe in a user-writable
   directory silence the rule, the bypass lolbin_proxy_parent_userdir.jsonl pins open one
@@ -71,25 +78,41 @@ detection:
   selection_msbuild:
     # The bare binary is not the signal - see the description. ANDed with staged_target.
     Image|endswith: '\MSBuild.exe'
-  staged_target:
-    # ANDed with selection_msbuild: a project/inline-task file pointed at from where build
-    # inputs do not belong - a URL, a UNC path, or a user-writable drop directory. A bare
-    # `\Users\` is deliberately ABSENT (a dev source tree lives there); `\Users\Public\`
-    # stays because no source tree does. A UNC prefix is '\\\\': backslash is Sigma's
-    # escape character, so '\\' is ONE literal backslash and would match every Windows path.
+  project_staged:
+    # ANDed with selection_msbuild: the project/inline-task file itself read from where a
+    # project never legitimately lives - a URL, a UNC path, or a world/everyone-writable
+    # drop dir. A bare `\Users\` is deliberately ABSENT (a dev source tree lives there);
+    # `\Users\Public\` stays because no source tree does. \Temp\/AppData/%TEMP% are NOT
+    # here: those are also build OUTPUT dirs, so a path there is as likely a /flp:LogFile=
+    # destination as a project input, and `contains` cannot tell which argument it sits in
+    # (the FP dotgibson/dotfiles-Defense#393's review caught). The temp/appdata CODE-LOAD
+    # vector is caught by the logger arm below, where the `logger:` token proves execution.
+    # A UNC prefix is '\\\\': backslash is Sigma's escape character, so '\\' is ONE literal
+    # backslash and would match every Windows path.
     CommandLine|contains:
       - 'http://'
       - 'https://'
       - '\\\\'
       - '\Users\Public\'
-      - '\Temp\'
+      - '%PUBLIC%'
       - '\ProgramData\'
-      - 'AppData\'
+  logger_flag:
+    # a CUSTOM logger loads a .NET assembly (/logger:Class,path.dll) - code execution. The
+    # built-in file logger is /fl and /flp:LogFile= and carries no 'logger:' token, so a
+    # normal build writing its .log into %TEMP% does not match. ANDed with logger_path.
+    CommandLine|contains: 'logger:'
+  logger_path:
+    CommandLine|contains:
+      - '\Temp\'
       - '%TEMP%'
       - '%TMP%'
+      - 'AppData\'
       - '%APPDATA%'
       - '%LOCALAPPDATA%'
+      - '\Users\Public\'
       - '%PUBLIC%'
+      - '\ProgramData\'
+      - '\\\\'
   filter_build_tooling:
     # DEPLOY-REQUIRED: replace with the FULL PATHS of the legitimate build drivers in YOUR
     # estate that spawn MSBuild against inputs under a user-writable directory - Visual
@@ -102,13 +125,12 @@ detection:
     ParentImage:
       - 'C:\Program Files\Microsoft Visual Studio\2022\Community\Common7\IDE\devenv.exe' # example - replace with your estate's build drivers' full paths
       - 'C:\Program Files\dotnet\dotnet.exe' # example - replace/extend
-  condition: selection_msbuild and staged_target and not filter_build_tooling
+  condition: selection_msbuild and (project_staged or (logger_flag and logger_path)) and not filter_build_tooling
 falsepositives:
-  - Visual Studio or the .NET SDK building a project whose inputs it stages under
-    %LOCALAPPDATA%\Temp or AppData. Name the build driver's full path in
-    filter_build_tooling (devenv.exe, dotnet.exe).
-  - A CI agent building from a workspace it checked out under a user-writable path. Name the
-    agent worker's full parent path in filter_build_tooling.
-  - A developer running MSBuild by hand against a project under ProgramData or a UNC share.
-    Rare; triage the project path and the parent shell.
+  - A CI agent or developer building a project checked out under a UNC share or ProgramData.
+    Name the build driver's full parent path in filter_build_tooling (devenv.exe, dotnet.exe,
+    or your CI worker). Note filter_build_tooling suppresses BOTH arms for a named parent, so
+    do not allowlist a parent that could itself be abused to launch MSBuild.
+  - A build that loads a custom logger assembly (/logger:) from a temp or AppData dir - rare
+    outside instrumented or profiled builds. Triage the custom-logger DLL path and the parent.
 level: high
