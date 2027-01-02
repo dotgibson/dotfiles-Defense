@@ -29,7 +29,9 @@
 -- would fail there on every startup. clang-format and semgrep are the exception: pip would accept
 -- them, then try to compile LLVM and semgrep's OCaml core. dotfiles-FreeBSD installs what FreeBSD
 -- packages; everything downstream already uses whatever is on PATH.
-local not_on_bsd = {
+-- Android (Termux) is the same list for another reason: Mason takes it for ordinary Linux and
+-- downloads builds that need glibc, which cannot start there. dotfiles-Termux packages the rest.
+local no_build = {
 	["lua-language-server"] = true,
 	["clangd"] = true,
 	["taplo"] = true,
@@ -92,7 +94,7 @@ local function can_install(tool)
 end
 
 local function installable(tools)
-	local bsd = vim.fn.has("bsd") == 1
+	local unbuilt = vim.fn.has("bsd") == 1 or vim.fn.has("android") == 1
 	local list = {}
 	for _, tool in ipairs(tools) do
 		local entry = type(tool) == "table" and tool
@@ -102,7 +104,7 @@ local function installable(tools)
 					return can_install(tool)
 				end,
 			}
-		if not (bsd and not_on_bsd[entry[1]]) then
+		if not (unbuilt and no_build[entry[1]]) then
 			list[#list + 1] = entry
 		end
 	end

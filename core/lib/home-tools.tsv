@@ -31,8 +31,8 @@ rg	16.0.0	x86_64	any	rg	54268ab4643c00a290a29b0086066d64b3f56236dd805ec64629a86f
 rg	16.0.0	aarch64	any	rg	374f1886be881e8e8683d7107278f7af1b6017fda75eb97de71f5783f42b0110	https://github.com/BurntSushi/ripgrep/releases/download/{V}/ripgrep-{V}-aarch64-unknown-linux-musl.tar.gz
 zoxide	0.11.0	x86_64	any	zoxide	566b8401ac2bf1bb8e3c7f823fc7061624b86ad330862ba99bcebd478dce19b0	https://github.com/ajeetdsouza/zoxide/releases/download/v{V}/zoxide-{V}-x86_64-unknown-linux-musl.tar.gz
 zoxide	0.11.0	aarch64	any	zoxide	e45793bd38b9ef8aedfda080180a8e34a34ff09a66b0c01f4c610d7ef0ee1bf5	https://github.com/ajeetdsouza/zoxide/releases/download/v{V}/zoxide-{V}-aarch64-unknown-linux-musl.tar.gz
-starship	1.28.1	x86_64	any	starship	e37c84a07c3ed34da273934c2474380ddac1f1c67a6593051e8a938b04e3e168	https://github.com/starship/starship/releases/download/v{V}/starship-x86_64-unknown-linux-musl.tar.gz	1.28.0
-starship	1.28.1	aarch64	any	starship	d75976c3c9dc52da148657e7615ac04f7aa93ae0c87e5c67cd938e252812bdb4	https://github.com/starship/starship/releases/download/v{V}/starship-aarch64-unknown-linux-musl.tar.gz	1.28.0
+starship	1.28.1	x86_64	any	starship	e37c84a07c3ed34da273934c2474380ddac1f1c67a6593051e8a938b04e3e168	https://github.com/starship/starship/releases/download/v{V}/starship-x86_64-unknown-linux-musl.tar.gz	1.28.1
+starship	1.28.1	aarch64	any	starship	d75976c3c9dc52da148657e7615ac04f7aa93ae0c87e5c67cd938e252812bdb4	https://github.com/starship/starship/releases/download/v{V}/starship-aarch64-unknown-linux-musl.tar.gz	1.28.1
 atuin	18.29.0	x86_64	any	atuin	69b19c4b4eed11dcea413d1b43364cb0b31b649b9fc82ebd16d55b1f7e03eb74	https://github.com/atuinsh/atuin/releases/download/v{V}/atuin-x86_64-unknown-linux-musl.tar.gz
 atuin	18.29.0	aarch64	any	atuin	1bd68ef35b39188d004664b5a66227f7fe2c73b599fdf5b4dfca0589fccd7b3c	https://github.com/atuinsh/atuin/releases/download/v{V}/atuin-aarch64-unknown-linux-musl.tar.gz
 mise	2026.12.21	x86_64	any	mise	b6902dbe399d482f7caecdd7115d674d029a522267854e3986f399868bc30db1	https://github.com/jdx/mise/releases/download/v{V}/mise-v{V}-linux-x64-musl.tar.gz

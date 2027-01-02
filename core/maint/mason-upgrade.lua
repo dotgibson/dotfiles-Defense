@@ -48,9 +48,10 @@ local ok, err = pcall(function()
 				if not started then
 					done, reason = true, why
 				end
-				if not vim.wait(limit, function()
+				local finished = vim.wait(limit, function()
 					return done
-				end, 100) then
+				end, 100)
+				if not finished then
 					reason = "timed out"
 				end
 				if success then
@@ -59,6 +60,11 @@ local ok, err = pcall(function()
 				else
 					failed[#failed + 1] = name
 					say(("%s: upgrade to %s FAILED, still on %s: %s"):format(name, want, have or "unknown", text(reason)))
+				end
+				-- It is still building, and starting the next would run two at once.
+				if not finished then
+					say("mason: stopping here, the rest wait for the next run")
+					break
 				end
 			end
 		end

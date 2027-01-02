@@ -37,12 +37,12 @@ pill() { # pill <accent-hex> <text>
 TUN_IFACES=(tun0 tun1 tun2 wg0 wg1 proton0 nordlynx tailscale0 utun3 utun4 utun5)
 
 # if_ip <interface> — its IPv4 address, where there is no `ip` command. macOS has ipconfig;
-# FreeBSD has only ifconfig.
+# the BSDs have only ifconfig, and NetBSD's writes the address as 10.0.2.15/24.
 if_ip() {
   if command -v ipconfig >/dev/null 2>&1; then
     ipconfig getifaddr "$1" 2>/dev/null
   else
-    ifconfig "$1" inet 2>/dev/null | awk '$1 == "inet" {print $2; exit}'
+    ifconfig "$1" 2>/dev/null | awk '$1 == "inet" {sub("/.*", "", $2); print $2; exit}'
   fi
 }
 
@@ -56,7 +56,7 @@ tun_ip() {
         return 0
       }
     done
-  else # macOS / FreeBSD
+  else # macOS / the BSDs
     for i in "${TUN_IFACES[@]}"; do
       addr=$(if_ip "$i")
       [[ -n "$addr" ]] && {

@@ -38,6 +38,16 @@ done
 # nocasematch makes the glob case-insensitive; CLIP_PROC_VERSION lets the test suite
 # point the probe at a fixture instead of the host's real /proc/version (hermetic).
 
+# _b64 [-d] — base64 both ways. OpenBSD has no base64 command; its openssl, and everyone's, can.
+# Its one-line form (-A) is for decoding: without it a long unbroken line decodes to nothing.
+_b64() {
+  if command -v base64 >/dev/null 2>&1; then
+    base64 "$@"
+  else
+    openssl base64 "$@" -A
+  fi
+}
+
 # ── OSC 52: the last resort, and the only one that works over plain SSH ───────
 # A headless box reached only by ssh has no Wayland, no X11 and no clip.exe, so every
 # branch below used to fall through to an error — which meant `pbcopy`, tmux's
@@ -83,7 +93,7 @@ _osc52_copy() {
   # `base64 | tr -d '\n'` and not `base64 -w0`: -w is GNU-only and macOS's BSD base64
   # rejects it. The payload must be one unbroken line — a newline inside the sequence
   # terminates it early and the terminal copies a truncated value.
-  b64="$(base64 | tr -d '\n')" || {
+  b64="$(_b64 | tr -d '\n')" || {
     echo "clip: base64 failed — nothing copied" >&2
     return 1
   }
@@ -139,7 +149,7 @@ _osc52_copy() {
   # GNU, busybox and BSD base64 alike; macOS never reaches here anyway, because the Darwin
   # branch below execs pbcopy.
   if [ -n "${TMUX:-}" ] && command -v tmux >/dev/null 2>&1 \
-    && printf '%s' "$b64" | base64 -d 2>/dev/null | tmux load-buffer -w - 2>/dev/null; then
+    && printf '%s' "$b64" | _b64 -d 2>/dev/null | tmux load-buffer -w - 2>/dev/null; then
     return 0
   fi
 
@@ -209,7 +219,7 @@ _osc52_sensitive_tmux() {
   trap "tmux delete-buffer -b '$name' 2>/dev/null; trap - EXIT; exit 1" INT TERM HUP
   # shellcheck disable=SC2064
   trap "tmux delete-buffer -b '$name' 2>/dev/null" EXIT
-  if printf '%s' "$b64" | base64 -d 2>/dev/null | tmux load-buffer -w -b "$name" - 2>/dev/null; then
+  if printf '%s' "$b64" | _b64 -d 2>/dev/null | tmux load-buffer -w -b "$name" - 2>/dev/null; then
     if tmux delete-buffer -b "$name" 2>/dev/null; then
       trap - EXIT INT TERM HUP
       echo "clip: could not pass the escape through tmux to the outer terminal (allow-passthrough off, or no tty), so the copy went through a tmux buffer (created and deleted at once; readable on the tmux socket for that instant — \`set -g allow-passthrough on\` avoids the buffer entirely)" >&2

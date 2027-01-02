@@ -7,13 +7,13 @@ Edit it here, never in a `core/` copy; it reaches the fleet with the next Core r
 
 ## The system
 
-A fourteen-repo dotfiles system on a three-layer model:
+A seventeen-repo dotfiles system on a three-layer model:
 
-| Layer         | Lives in                                                                                  |
-| ------------- | ----------------------------------------------------------------------------------------- |
-| **Core**      | `dotfiles-core`, vendored into each OS repo's `core/`                                     |
-| **OS-native** | `dotfiles-{MacBook,Windows,Fedora,Arch,Debian,openSUSE,Alpine,Gentoo,NixOS,FreeBSD,Void}` |
-| **Role**      | `dotfiles-Offense` (red), `dotfiles-Defense` (blue), stacked on an OS layer               |
+| Layer         | Lives in                                                                                                        |
+| ------------- | --------------------------------------------------------------------------------------------------------------- |
+| **Core**      | `dotfiles-core`, vendored into each OS repo's `core/`                                                           |
+| **OS-native** | `dotfiles-{MacBook,Windows,Fedora,Arch,Debian,openSUSE,Alpine,Gentoo,NixOS,FreeBSD,Void,Termux,OpenBSD,NetBSD}` |
+| **Role**      | `dotfiles-Offense` (red), `dotfiles-Defense` (blue), stacked on an OS layer                                     |
 
 Outside the layers: `dotfiles-web` (the public Astro site), `dotfiles-nvim` (owns the
 editor, which Core vendors _in_) and `htpx` (the ATT&CK red/blue corpus, vendored into

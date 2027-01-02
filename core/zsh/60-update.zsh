@@ -111,6 +111,12 @@ _pkgup_mgr() {
   # FreeBSD only: Termux and Solaris ship a different command under the same name.
   elif [[ "$OSTYPE" == freebsd* ]] && command -v pkg >/dev/null 2>&1; then
     echo pkg
+  # pkg_add exists on all three BSDs, and only on OpenBSD is it the one that upgrades.
+  elif [[ "$OSTYPE" == openbsd* ]] && command -v pkg_add >/dev/null 2>&1; then
+    echo pkg_add
+  # NetBSD only: pkgsrc puts a pkgin on macOS and Linux too, beside the real manager.
+  elif [[ "$OSTYPE" == netbsd* ]] && command -v pkgin >/dev/null 2>&1; then
+    echo pkgin
   else
     local _prov
     _prov="$(_pkgup_verb PROVISIONER)"
@@ -682,7 +688,7 @@ up() {
   fi
   if [[ "$mgr" == none ]]; then
     _core_errbox "up: no supported package manager found" \
-      "why: none of brew/pacman/dnf/zypper/apt/apk/emerge/xbps/pkg is on PATH" \
+      "why: none of brew/pacman/dnf/zypper/apt/apk/emerge/xbps/pkg/pkg_add/pkgin is on PATH" \
       "fix: install your distro's package manager, or update by hand"
     return 1
   fi

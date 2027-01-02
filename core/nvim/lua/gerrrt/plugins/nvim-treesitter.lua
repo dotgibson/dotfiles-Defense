@@ -123,7 +123,22 @@ return {
 		if can_build and #parsers_to_install > 0 then
 			-- Completion fires `User TSUpdate`, which invalidates the set above — so a parser
 			-- installed during this session becomes visible without any await/callback plumbing.
-			pcall(treesitter.install, parsers_to_install)
+			local function install()
+				pcall(treesitter.install, parsers_to_install)
+			end
+			-- On a new machine lazy.nvim loads this spec while it is still cloning plugins, before the
+			-- screen is up. The install prints a few lines per parser, and there they pile up into a
+			-- `-- More --` prompt that stops everything until a key is pressed. So wait for VimEnter.
+			-- Headless runs have no prompt, and their `-c` commands run BEFORE VimEnter: start at once.
+			if vim.v.vim_did_enter == 1 or #vim.api.nvim_list_uis() == 0 then
+				install()
+			else
+				vim.api.nvim_create_autocmd("VimEnter", {
+					group = group,
+					once = true,
+					callback = vim.schedule_wrap(install),
+				})
+			end
 		end
 
 		-- Start treesitter for a buffer when its filetype's language has an installed parser.
